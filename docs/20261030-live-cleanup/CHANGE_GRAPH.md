@@ -369,3 +369,15 @@ C5 (board view, wording, standards library); F8 (archive should refuse writes); 
 ## 13. Owner decision — Fluidex duplicates (30 Oct 2026)
 
 Owner confirmed (from Tatenda's list): **delete jobs #23 and #24** ("Wash plant - Ground floor", class 6/8, created 16:26 and 16:30 NZ); **keep job #25** (same location, class 5.1, 18:21 NZ). Executed only after the purge build is deployed — by Tatenda's "Delete this job…" button or `purge.mjs execute --jobs 23,24` with `--expect-job` pairs.
+
+## 14. Run on live — 30 Oct 2026 (done)
+
+Run from the owner's signed-in browser session (Bryan, certificate holder) on the owner's "go ahead"; no passcode handled.
+
+1. Snapshot (read-only transaction + Blob reads): `apps/server/purge-20261030/snapshot-db.json` — 17 clients, 19 jobs, 450 findings, 8 certificates, 127 sync events, every dependent table; evidence bytes in `evidence/` (all 3 rows are the same 70-byte test PNG). Kept out of git (`.git/info/exclude`). Neon point-in-time restore is the database rollback.
+2. `client.archive` × 17 — 17 applied, 0 rejected (each name checked against §12 first).
+3. `client.purge` × 17 — all applied; Blob object kept (still referenced by Argenta/Fluidex rows with the same key).
+4. `job.purge` 23, 24 (Fluidex / Wash plant - Ground floor / class_6_8, 0 findings) — applied; each had its own location row, removed. Job 25 and its location untouched.
+5. Verify (read-only inventory): clients 3 (#1 Argenta Manufacturing, #20 Argenta, #21 Fluidex), jobs 5 (1, 20, 21, 22, 25), evidence 12, certificates 0. Board shows 3 active clients, 5 active jobs.
+
+`run-cleanup.ps1` was not needed and was removed.
