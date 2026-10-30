@@ -175,7 +175,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('new-job')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('nj-choices')), findsNothing, reason: 'class 6/8 has no choices');
-      await tester.tap(find.text('Location: classes 6 or 8').last);
+      await tester.tap(find.byKey(const ValueKey('nj-class')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Location: classes 2 and 3.1').last);
       await tester.pumpAndSettle();
@@ -199,7 +199,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('new-job')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('nj-set-note')), findsNothing, reason: 'class 6/8 carries no note');
-      await tester.tap(find.text('Location: classes 6 or 8').last);
+      await tester.tap(find.byKey(const ValueKey('nj-class')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Location: classes 3.2 and 4').last);
       await tester.pumpAndSettle();

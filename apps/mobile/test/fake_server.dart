@@ -62,6 +62,8 @@ class FakeServer {
 
   /// Which sheet set the job uses; the board and job carry its kind.
   String classKey = 'class_6_8';
+  /// When set, a job.purge is refused with this clause (as the server would).
+  String? rejectPurgeWith;
   String get kind => switch (classKey) { 'handler_6' => 'handler', 'cylinder_fern' || 'cylinder_un' => 'cylinder', _ => 'location' };
 
   Map<String, dynamic> get location => {'id': 1, 'name': 'G2 Chiller', 'address': '2 Sterling Avenue, Manurewa East, Auckland 2102', 'summary': 'Cool room'};
@@ -510,6 +512,10 @@ class FakeServer {
         }
         if (path == '/api/jobs' && req.method == 'POST') {
           final b = jsonDecode(req.body) as Map<String, dynamic>;
+          // As apps/server (30 Oct 2026): the check sheet set is a choice.
+          if (b['classKey'] == null) {
+            return http.Response('{"error":"classKey is required: choose which check sheets this job uses"}', 400);
+          }
           created.add(b);
           for (final x in (b['substances'] as List?) ?? const []) {
             substances.add({'name': x['name'], 'hazard_class': x['hazardClass'], 'lifecycles': x['lifecycles']});
@@ -609,6 +615,10 @@ class FakeServer {
             }
             if (e['type'] == 'evidence.review' && !const {'reviewer', 'admin', 'certifier'}.contains(role)) {
               rejected.add({'id': e['id'], 'type': e['type'], 'clause': 'Role', 'reason': 'reviewing evidence needs a reviewer'});
+              continue;
+            }
+            if (e['type'] == 'job.purge' && rejectPurgeWith != null) {
+              rejected.add({'id': e['id'], 'type': e['type'], 'clause': rejectPurgeWith, 'reason': 'job 7 has a certificate: a job with a certificate cannot be deleted'});
               continue;
             }
             if (e['type'] == 'interest.declare' && rejectDeclareWith != null) {

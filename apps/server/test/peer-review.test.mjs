@@ -209,7 +209,7 @@ await step('an unflagged job issues without a peer review', async () => {
 });
 
 await step('the flag is the certifier\'s to change (job.peer_review_required)', async () => {
-  const fresh = await api.post('/api/jobs').set(as(BRYAN)).send({ client: { legalName: 'Peer Flag Change Limited' }, site: { address: '2 Peer Road' }, location: { name: 'Yard' } });
+  const fresh = await api.post('/api/jobs').set(as(BRYAN)).send({ client: { legalName: 'Peer Flag Change Limited' }, site: { address: '2 Peer Road' }, location: { name: 'Yard' }, classKey: 'class_6_8' });
   const jobId = fresh.body.jobId;
   const byRev = await syncAs(reviewer, [ev('job.peer_review_required', { jobId, required: true })]);
   expect(byRev.body.rejected[0]?.clause === 'Role', JSON.stringify(byRev.body));

@@ -195,24 +195,27 @@ class _JobsBoardState extends State<JobsBoard> {
     final substances = <(TextEditingController, TextEditingController, TextEditingController)>[
       (TextEditingController(), TextEditingController(), TextEditingController()),
     ];
-    var classKey = 'class_6_8';
+    // No default (Tatenda Katai, 30 Oct 2026): a job opened under the wrong
+    // class cannot be corrected, so the set is chosen, never assumed.
+    String? classKey;
     // Q5 (20 Oct 2026): an existing stationary container system on a reg
     // 17.91 report needs a peer review before the certificate issues.
     var peerReview = false;
     // The set's scope choices picked for this job (e.g. which 3.1 arrangements).
     final chosen = <String>{};
-    List<ScopeChoice> choicesOf(String key) => sets.firstWhere((x) => x.key == key, orElse: () => sets.first).choices;
+    List<ScopeChoice> choicesOf(String? key) =>
+        key == null ? const <ScopeChoice>[] : sets.firstWhere((x) => x.key == key, orElse: () => sets.first).choices;
     // An existing client picked from the suggestions: the job goes under it
     // instead of making a second client with the same name.
     final clients = _groups(_jobs ?? const []);
     _ClientGroup? picked;
     final legalFocus = FocusNode();
-    String kindOf(String key) => sets.firstWhere((x) => x.key == key, orElse: () => sets.first).kind;
+    String kindOf(String? key) => key == null ? 'location' : sets.firstWhere((x) => x.key == key, orElse: () => sets.first).kind;
     // Inline validation (UX U3/U4): Create with a required field empty shows
     // what is missing instead of closing with nothing made.
     var showErrors = false;
     String? need(TextEditingController c, String message) => showErrors && c.text.trim().isEmpty ? message : null;
-    bool missing() => [legal, address, location].any((c) => c.text.trim().isEmpty);
+    bool missing() => classKey == null || [legal, address, location].any((c) => c.text.trim().isEmpty);
     final t = Theme.of(context).textTheme;
     Widget section(String label) => Padding(
           key: ValueKey('nj-section-$label'),
@@ -236,9 +239,14 @@ class _JobsBoardState extends State<JobsBoard> {
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
               section('Scope'),
               DropdownButtonFormField<String>(
+                key: const ValueKey('nj-class'),
                 isExpanded: true,
                 initialValue: classKey,
-                decoration: const InputDecoration(labelText: 'Check sheets'),
+                hint: const Text('Choose the check sheets'),
+                decoration: InputDecoration(
+                  labelText: 'Check sheets',
+                  errorText: showErrors && classKey == null ? 'Choose which check sheets this job uses' : null,
+                ),
                 items: [
                   for (final x in sets)
                     DropdownMenuItem(
@@ -432,7 +440,7 @@ class _JobsBoardState extends State<JobsBoard> {
         },
       ),
     );
-    if (ok != true || legal.text.trim().isEmpty || address.text.trim().isEmpty || location.text.trim().isEmpty) return;
+    if (ok != true || classKey == null || legal.text.trim().isEmpty || address.text.trim().isEmpty || location.text.trim().isEmpty) return;
     setState(() => _busy = true);
     try {
       final created = await widget.api.postJson('/api/jobs', {

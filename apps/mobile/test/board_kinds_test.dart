@@ -58,6 +58,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nj-add-substance')));
     await tester.pumpAndSettle();
     // A third, blank row is ignored.
+    // The check sheet set has no default (30 Oct 2026): choose one.
+    await tester.ensureVisible(find.byKey(const ValueKey('nj-class')));
+    await tester.tap(find.byKey(const ValueKey('nj-class')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Location: classes 6 or 8').last);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('nj-create')));
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();

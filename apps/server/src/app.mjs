@@ -11,6 +11,7 @@ import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync
 import { join } from 'path';
 import { pathToFileURL } from 'url';
 import { applyEvents, EVENT_TYPES } from './sync/apply.mjs';
+import { jobPurgeState, clientPurgeState } from './sync/purge.mjs';
 import { explain, isClientError } from './sync/errors.mjs';
 import { assetPath } from './db.mjs';
 import { authenticate, hashPasscode, login, logout, tokenFromRequest } from './auth.mjs';
@@ -600,7 +601,12 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     if (!canRecord(req.ctx.role)) return res.status(403).json({ error: 'a viewer cannot create a job', clause: 'Role' });
     if (!b.client?.legalName || !b.site?.address || !b.location?.name)
       return res.status(400).json({ error: 'client.legalName, site.address and location.name are required' });
-    const set = SHEET_SETS.sets.find((x) => x.key === (b.classKey ?? 'class_6_8'));
+    // The check sheet set is a choice, never a default (Tatenda Katai, 30 Oct
+    // 2026): a job opened under the wrong class cannot be corrected afterwards.
+    if (typeof b.classKey !== 'string' || !b.classKey) {
+      return res.status(400).json({ error: 'classKey is required: choose which check sheets this job uses' });
+    }
+    const set = SHEET_SETS.sets.find((x) => x.key === b.classKey);
     if (!set) return res.status(400).json({ error: `unknown check sheet set "${b.classKey}"` });
     if (!setAuthorised(set, AUTHORISATION)) {
       return res.status(400).json({ error: `"${set.name}" is outside the certifier's WorkSafe authorisation`, clause: 'IPS 8' });
@@ -1143,6 +1149,21 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   }));
 
   // ── catalogues: what the certifier may certify, and the sheet sets ──────
+  // ── hard delete previews (30 Oct 2026): read-only, the state the events use ─
+  app.get('/api/jobs/:id/purge-preview', wrap(async (req, res) => {
+    if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'deleting a job needs a compliance certifier', clause: 'Role' });
+    const st = await jobPurgeState(db, Number(req.params.id));
+    if (!st) return res.status(404).json({ error: 'job not found' });
+    res.json(st);
+  }));
+
+  app.get('/api/clients/:id/purge-preview', wrap(async (req, res) => {
+    if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'deleting a client needs a compliance certifier', clause: 'Role' });
+    const st = await clientPurgeState(db, Number(req.params.id));
+    if (!st) return res.status(404).json({ error: 'client not found' });
+    res.json(st);
+  }));
+
   app.get('/api/authorisation', (_req, res) => res.json(AUTHORISATION));
   app.get('/api/sheet-sets', (_req, res) => {
     const byKey = Object.fromEntries(AUTHORISATION.authorisations.map((a) => [a.key, a]));
@@ -1317,19 +1338,27 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 LEFT JOIN LATERAL (SELECT max(f.updated_at) AS last_at FROM finding f JOIN inspection i ON i.id = f.inspection_id WHERE i.job_id = j.id) fc ON true
                 WHERE j.stage = 'site_inspection' AND COALESCE(fc.last_at, j.opened_at) < now() - interval '14 days'`),
       db.query(`SELECT e.type, e.occurred_at, e.payload, u.full_name AS user_name,
-                       COALESCE(int_or_null(e.payload->>'jobId'), i.job_id, ci.job_id) AS job_id,
-                       COALESCE(cl.legal_name, ac.legal_name) AS client, l.name AS location
+                       COALESCE(int_or_null(e.payload->>'jobId'), i.job_id, ci.job_id, ev.job_id, cj.job_id) AS job_id,
+                       COALESCE(cl.legal_name, ac.legal_name, e.result->>'legalName') AS client,
+                       COALESCE(l.name, e.result->>'location') AS location
                 FROM sync_event e
                 LEFT JOIN app_user u ON u.id = e.user_id
                 LEFT JOIN inspection i ON i.id = int_or_null(e.payload->>'inspectionId')
                 LEFT JOIN corrective_action ca ON ca.id = int_or_null(e.payload->>'correctiveActionId')
                 LEFT JOIN finding cf ON cf.id = ca.finding_id
                 LEFT JOIN inspection ci ON ci.id = cf.inspection_id
-                LEFT JOIN job j ON j.id = COALESCE(int_or_null(e.payload->>'jobId'), i.job_id, ci.job_id)
+                LEFT JOIN evidence ev ON ev.id = int_or_null(e.payload->>'evidenceId')
+                LEFT JOIN certificate_condition cc ON cc.id = int_or_null(e.payload->>'conditionId')
+                LEFT JOIN certificate cj ON cj.id = cc.certificate_id
+                LEFT JOIN job j ON j.id = COALESCE(int_or_null(e.payload->>'jobId'), i.job_id, ci.job_id, ev.job_id, cj.job_id)
                 LEFT JOIN client cl ON cl.id = j.client_id
                 LEFT JOIN client ac ON ac.id = int_or_null(e.payload->>'clientId')
                 LEFT JOIN hs_location l ON l.id = j.hs_location_id
-                WHERE e.outcome = 'applied' AND cl.archived_at IS NULL
+                -- An event whose job no longer exists (a purge took it) is not
+                -- listed; the purge itself names the job from its result.
+                WHERE e.outcome = 'applied'
+                  AND (j.id IS NOT NULL OR ac.id IS NOT NULL OR e.type IN ('job.purge', 'client.purge'))
+                  AND cl.archived_at IS NULL
                 ORDER BY e.occurred_at DESC LIMIT 30`),
       // Stage 5: a non-compliance with no corrective action yet.
       db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, count(*)::int AS n
@@ -1694,8 +1723,30 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         return res.status(400).json({ error: 'every event needs a client-generated id and a type' });
     }
     const result = await db.withTx((tx) => applyEvents(tx, ctx, events));
+    await removePurgedObjects(result.applied);
     res.json({ ...result, serverTime: new Date().toISOString() });
   }));
+
+  /**
+   * After a purge has committed: remove the evidence objects no surviving
+   * row names (the handler listed them). A storage failure is logged and
+   * recorded, never a rollback: the record is gone, a stray object is a cost.
+   * The event's stored result gains the counts.
+   */
+  async function removePurgedObjects(applied) {
+    for (const a of applied) {
+      if (!(a.type === 'job.purge' || a.type === 'client.purge') || !Array.isArray(a.result?.blobsToRemove)) continue;
+      const { blobsToRemove, ...rest } = a.result;
+      let removed = 0;
+      const failed = [];
+      for (const k of blobsToRemove) {
+        try { await evidenceBackend.remove(k); removed++; }
+        catch (e) { failed.push(k); console.error(`purge ${a.id}: evidence object ${k} not removed: ${e?.message ?? e}`); }
+      }
+      a.result = { ...rest, blobsRemoved: removed, ...(failed.length ? { blobsNotRemoved: failed } : {}) };
+      await db.query(`UPDATE sync_event SET result = $2::jsonb WHERE id = $1`, [a.id, JSON.stringify(a.result)]);
+    }
+  }
 
   // ── errors ───────────────────────────────────────────────────────────────
   app.use((err, _req, res, _next) => {

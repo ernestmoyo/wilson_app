@@ -6,6 +6,7 @@ import '../bootstrap.dart' show CurrentUser, itemTotalFor;
 import '../generated/checksheets.g.dart' show kSheetSetsByKey;
 import '../models/job.dart';
 import '../sync/api_client.dart';
+import '../sync/outbox.dart' show SyncEvent;
 import '../sync/sync_service.dart';
 import '../theme.dart';
 import '../widgets/brand_bar.dart';
@@ -177,6 +178,71 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     if (r == _Sent.sent && done != null && mounted) showDone(context, done);
   }
 
+  /// Delete a job created by mistake: one confirm, one job.purge event. The
+  /// server refuses once the job holds a signed record, interests, a peer
+  /// review, accepted evidence or a certificate, and says which (clause).
+  Future<void> _deleteJob(JobRecord j) async {
+    final set = _setName(j);
+    final n = j.findings.length;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete job ${j.id}?'),
+        content: SizedBox(
+          width: 480,
+          child: Text(
+            '${j.clientName} · ${j.locationName}${set == null ? '' : ' · $set'} · ${ProcessStage.label(j.stage)}\n\n'
+            'This removes the job, its $n finding${n == 1 ? '' : 's'} and its evidence files. '
+            'It cannot be undone from the app.\n\n'
+            'If this job has a signed declaration, a register-of-interests entry, a peer review, accepted evidence '
+            'or a certificate, it will be refused.',
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
+          FilledButton(
+            key: const ValueKey('job-delete-confirm'),
+            style: FilledButton.styleFrom(backgroundColor: Tone.bad.fg),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete job'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final ev = SyncEvent(type: 'job.purge', payload: {'jobId': j.id});
+    String? problem;
+    try {
+      final o = (await widget.sync.api.sync([ev]))[ev.id];
+      if (o == null) {
+        problem = 'No answer from the server; try again.';
+      } else if (o.isRejected) {
+        problem = [if (o.clause != null) o.clause!, o.reason ?? 'refused'].join(': ');
+      }
+    } catch (e) {
+      problem = 'Not deleted: could not reach the server ($e).';
+    }
+    if (!mounted) return;
+    if (problem != null) {
+      setState(() {
+        _busy = false;
+        _error = problem;
+      });
+      return;
+    }
+    showDone(context, 'Job ${j.id} deleted');
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.go('/');
+    } else {
+      setState(() => _busy = false);
+    }
+  }
+
   Future<void> _syncNow() async {
     await widget.sync.flush();
     if (mounted) await _reload();
@@ -245,6 +311,19 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             icon: const Icon(Icons.refresh),
             onPressed: _busy ? null : _reload,
           ),
+          // A job created by mistake (Tatenda Katai, 30 Oct 2026). The
+          // certifier decides; a job with a certificate has no such item.
+          if (j != null && CurrentUser.canDecide && j.certificate == null)
+            PopupMenuButton<String>(
+              key: const ValueKey('job-menu'),
+              tooltip: 'More',
+              onSelected: (v) {
+                if (v == 'delete') _deleteJob(j);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'delete', key: ValueKey('job-delete'), child: Text('Delete this job…')),
+              ],
+            ),
         ],
       ),
       body: j == null

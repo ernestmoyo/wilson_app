@@ -30,6 +30,9 @@ const CERTIFIER_ONLY = {
   'client.archive': () => true,
   'condition.verify': () => true,
   'job.peer_review_required': () => true,
+  // Hard delete (30 Oct 2026): a decision about the record, not a working note.
+  'job.purge': () => true,
+  'client.purge': () => true,
 };
 
 /** The only events a peer reviewer may send. */
@@ -72,6 +75,8 @@ function describe(type, p) {
     case 'client.archive': return 'archiving a client';
     case 'condition.verify': return 'verifying a condition of a conditional certificate';
     case 'job.peer_review_required': return 'changing whether a job needs a peer review';
+    case 'job.purge': return 'deleting a job';
+    case 'client.purge': return 'deleting a client permanently';
     default: return type;
   }
 }
