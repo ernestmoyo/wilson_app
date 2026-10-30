@@ -29,6 +29,14 @@ void main() {
     return s;
   }
 
+  /// The check sheet set has no default (30 Oct 2026): pick one.
+  Future<void> chooseClass(WidgetTester tester, [String name = 'Location: classes 6 or 8']) async {
+    await tester.tap(find.byKey(const ValueKey('nj-class')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(name).last);
+    await tester.pumpAndSettle();
+  }
+
   FakeServer twoClients() => FakeServer()
     ..stage = 'site_inspection'
     ..extraJobs.addAll([
@@ -162,9 +170,10 @@ void main() {
     expect(find.text('Enter the client\'s legal name'), findsOneWidget);
     expect(find.text('Enter the site address'), findsOneWidget);
     expect(find.text('Enter the location'), findsOneWidget);
+    expect(find.text('Choose which check sheets this job uses'), findsOneWidget, reason: 'the class has no default');
     expect(s.created, isEmpty);
 
-    // Filling them in clears the errors and creates the job.
+    // Filling them in clears the errors; without a class the dialog still stays.
     await tester.enterText(find.byKey(const ValueKey('nj-legal')), 'Brand New Limited');
     await tester.enterText(find.byKey(const ValueKey('nj-address')), '1 New Road');
     await tester.enterText(find.byKey(const ValueKey('nj-location')), 'Store');
@@ -172,7 +181,21 @@ void main() {
     expect(find.text('Enter the site address'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();
+    expect(s.created, isEmpty, reason: 'no class chosen: nothing sent');
+    expect(find.text('Choose which check sheets this job uses'), findsOneWidget);
+
+    await chooseClass(tester);
+    await tester.tap(find.byKey(const ValueKey('nj-create')));
+    await tester.pumpAndSettle();
     expect(s.created, hasLength(1));
+    expect(s.created.single['classKey'], 'class_6_8');
+  });
+
+  testWidgets('the New job form opens with no check sheet set chosen', (tester) async {
+    await open(tester, server: twoClients());
+    await tester.tap(find.byKey(const ValueKey('new-job')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose the check sheets'), findsOneWidget, reason: 'the hint, not a preselected set');
   });
 
   testWidgets('the New job form is grouped under section labels', (tester) async {
@@ -247,6 +270,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('nj-address')), '5 Second Road');
     await tester.enterText(find.byKey(const ValueKey('nj-location')), 'Second store');
+    await chooseClass(tester);
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();
     final client = (s.created.single['client'] as Map).cast<String, dynamic>();
@@ -261,6 +285,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('nj-legal')), 'Brand New Limited');
     await tester.enterText(find.byKey(const ValueKey('nj-address')), '1 New Road');
     await tester.enterText(find.byKey(const ValueKey('nj-location')), 'Store');
+    await chooseClass(tester);
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();
     expect((s.created.single['client'] as Map).containsKey('id'), isFalse);

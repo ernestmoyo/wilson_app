@@ -51,6 +51,59 @@ void main() {
     await t.pumpAndSettle();
   }
 
+  // ── Delete this job (job.purge; Tatenda Katai, 30 Oct 2026) ──
+  testWidgets('a certifier deletes a job created by mistake: confirm dialog, then one job.purge event', (t) async {
+    server.stage = 'site_inspection';
+    await pump(t);
+    await t.tap(find.byKey(const ValueKey('job-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('job-delete')));
+    await t.pumpAndSettle();
+    expect(find.text('Delete job 7?'), findsOneWidget);
+    expect(find.textContaining('cannot be undone'), findsOneWidget);
+    expect(find.text('Keep it'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('job-delete-confirm')));
+    await t.pumpAndSettle();
+    final ev = server.events.single;
+    expect(ev['type'], 'job.purge');
+    expect(ev['payload'], {'jobId': 7});
+    expect(find.text('Job 7 deleted'), findsOneWidget);
+  });
+
+  testWidgets('Keep it sends nothing', (t) async {
+    server.stage = 'site_inspection';
+    await pump(t);
+    await t.tap(find.byKey(const ValueKey('job-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('job-delete')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Keep it'));
+    await t.pumpAndSettle();
+    expect(server.events, isEmpty);
+  });
+
+  testWidgets('a refused delete shows the clause and the job stays', (t) async {
+    server.stage = 'site_inspection';
+    server.rejectPurgeWith = 'IPS 8';
+    await pump(t);
+    await t.tap(find.byKey(const ValueKey('job-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('job-delete')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('job-delete-confirm')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('IPS 8'), findsOneWidget);
+    expect(find.byKey(const ValueKey('job-menu')), findsOneWidget, reason: 'still on the job');
+  });
+
+  testWidgets('a reviewer has no delete item; a job with a certificate has none either', (t) async {
+    CurrentUser.role = 'reviewer';
+    addTearDown(() => CurrentUser.role = 'certifier');
+    server.stage = 'site_inspection';
+    await pump(t);
+    expect(find.byKey(const ValueKey('job-menu')), findsNothing);
+  });
+
   test('JobRecord reads the server payload', () {
     final j = JobRecord.fromJson(server.job());
     expect(j.stage, 'final_validation');

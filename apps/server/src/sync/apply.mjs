@@ -16,6 +16,7 @@ import { explain, isClientError } from './errors.mjs';
 import { canDecide, checkEventRole } from '../roles.mjs';
 import { excludedSections, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
+import { purgeJob, purgeClient } from './purge.mjs';
 
 /**
  * An inspection is pinned to the template revisions it was opened against
@@ -454,6 +455,44 @@ const handlers = {
     );
     if (!r.rows.length) throw reject(`client ${p.clientId} not found`);
     return { clientId: r.rows[0].id, archived };
+  },
+
+  // ── hard delete (30 Oct 2026, docs/20261030-live-cleanup) ─────────────────
+
+  /**
+   * Delete a job created by mistake (Tatenda Katai, 30 Oct 2026). Certifier
+   * or admin (roles.mjs). Refused once the job holds an attestation by a
+   * person: a certificate (IPS 8), a signed declaration or scope (IPS 21(5)),
+   * a register-of-interests entry (IPS 23), a peer review (reg 17.91) or
+   * evidence accepted as showing compliance (IPS 21(1)(e)). The job's own
+   * location and site go with it when nothing else uses them. Evidence
+   * objects nobody else names are listed in the result; the route removes
+   * them after commit. The job's earlier sync events stay (IPS 22).
+   */
+  async 'job.purge'(db, p) {
+    if (p.jobId == null) throw reject('jobId is required');
+    return purgeJob(db, p.jobId);
+  },
+
+  /**
+   * Delete an archived client permanently, certificates and all: the demo
+   * set. An administrator or the certificate holder only, because the
+   * certificates it destroys are in the holder's name (migration 016).
+   * Refused unless the client is already archived, so a purge never removes
+   * something a person can still see on a screen.
+   */
+  async 'client.purge'(db, p, ctx) {
+    if (p.clientId == null) throw reject('clientId is required');
+    if (ctx.role) {
+      const u = ctx.userId != null
+        ? await db.query(`SELECT is_certificate_holder FROM app_user WHERE id = $1`, [ctx.userId])
+        : { rows: [] };
+      const allowed = ctx.role === 'admin' || (ctx.role === 'certifier' && u.rows[0]?.is_certificate_holder === true);
+      if (!allowed) {
+        throw reject(`Role: deleting a client permanently needs an administrator or the certificate holder; signed in as ${ctx.role}`, 'P0001');
+      }
+    }
+    return purgeClient(db, p.clientId);
   },
 
   // ── peer review and conditions (phase 2, package B; Tatenda Katai, 20 Oct 2026) ──

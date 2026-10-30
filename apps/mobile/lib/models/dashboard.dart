@@ -62,6 +62,8 @@ String describeEvent(String type, Map<String, dynamic> p) => switch (type) {
       'evidence.attach' => 'attached evidence',
       'evidence.review' => p['state'] == 'accepted' ? 'accepted evidence' : 'marked evidence not accepted',
       'client.archive' => p['archived'] == false ? 'brought a client back to the list' : 'archived a client',
+      'job.purge' => 'deleted a job',
+      'client.purge' => 'deleted a client permanently',
       'certificate.issue' => switch (p['decision']) {
           'refused' => 'refused the certificate',
           'conditional' => 'issued a conditional certificate',

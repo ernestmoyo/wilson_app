@@ -52,6 +52,12 @@ void main() {
     await tester.ensureVisible(find.byKey(const ValueKey('nj-peer-review')));
     await tester.tap(find.byKey(const ValueKey('nj-peer-review')));
     await tester.pumpAndSettle();
+    // The check sheet set has no default (30 Oct 2026): choose one.
+    await tester.ensureVisible(find.byKey(const ValueKey('nj-class')));
+    await tester.tap(find.byKey(const ValueKey('nj-class')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Location: classes 6 or 8').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();
     expect(s.created.last['peerReviewRequired'], isTrue);
@@ -60,6 +66,12 @@ void main() {
   testWidgets('New job: left unticked, no peer review is asked for', (tester) async {
     final s = await openBoard(tester);
     await fillNewJob(tester);
+    // The check sheet set has no default (30 Oct 2026): choose one.
+    await tester.ensureVisible(find.byKey(const ValueKey('nj-class')));
+    await tester.tap(find.byKey(const ValueKey('nj-class')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Location: classes 6 or 8').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('nj-create')));
     await tester.pumpAndSettle();
     expect(s.created.last['peerReviewRequired'] == true, isFalse);
