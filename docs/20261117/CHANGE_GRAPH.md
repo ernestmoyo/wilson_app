@@ -286,3 +286,13 @@ Left, noted: the three kept checks appear twice where §8 was already answered (
 - Answers through the UI: 1.1 compliant saved; 1.5 non-compliant refused until a reason was typed (existing IPS 21(1)(f) behaviour), then saved. Live check sheet PDF prints "Site Plan Checklist - Hazardous Substances" with class 6/8 refs, green compliant, red non-compliance with its reason. NCR lists it.
 - Removed afterwards with client.archive + client.purge (1 job, 2 findings); job 404; board back to 10 jobs.
 - **Found (F5, now sharper):** the NCR prints "Site Plan item 5" without its section; the site plan tab has an item 5 in both §1 and §2, so the reference is ambiguous. Fix: print section.item ("1.5"), as the check sheet does.
+
+## Read-only counts and the moves (17/18 Nov 2026, owner's go)
+
+Read-only (READ ONLY transaction): 10 inspections; **0 with no pins**; **0 findings outside their inspection's pins** (the F1 leak never happened on live); pinned to superseded revisions: job 1 (general r1, class 6/8 r1) and job 20 (general r3). Current general is r6, created 20 Oct, so the 17 Nov deploy created no new revision of it.
+
+Previews (`/api/inspections/:id/add-template-preview?code=site-plan`) split the open jobs in two:
+- **Moved** (general §8 never answered: a clean swap, no answer touched): **28 Poulter Group / HCN location, 20 Argenta / G2 Chiller, 1 Argenta Manufacturing / G2 Chiller**. After: pins site-plan + class + general; left out site-plan#3 and general#8; 66 items in scope; findings byte-identical before/after; check sheet PDF 200; the app shows General · 34 | Class 6 & 8 · 18 | Site Plan · 14.
+- **Held for the owner** (fully answered, general §8 answered): 30 GSF Fresh, 29/25/22/21 Fluidex, 27 Poulter Family Wines, 26 Abecca. A move would keep §8 and add 14 unanswered items: complete inspections become incomplete, the certificate is blocked until the tab is answered, and three checks appear twice. 21, 22 and 29 are past site inspection.
+
+NCR numbering fixed in code (`0833a1f`, "item 7.1"); not yet deployed.
