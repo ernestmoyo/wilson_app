@@ -33,6 +33,8 @@ const CERTIFIER_ONLY = {
   // Hard delete (30 Oct 2026): a decision about the record, not a working note.
   'job.purge': () => true,
   'client.purge': () => true,
+  // Moving a job in progress onto a new sheet (17 Nov 2026): a decision about the record.
+  'inspection.add_template': () => true,
 };
 
 /** The only events a peer reviewer may send. */
@@ -77,6 +79,7 @@ function describe(type, p) {
     case 'job.peer_review_required': return 'changing whether a job needs a peer review';
     case 'job.purge': return 'deleting a job';
     case 'client.purge': return 'deleting a client permanently';
+    case 'inspection.add_template': return 'putting a job in progress onto a new check sheet';
     default: return type;
   }
 }

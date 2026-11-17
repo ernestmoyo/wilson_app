@@ -144,6 +144,29 @@ const handlers = {
     return { inspectionId };
   },
 
+  /**
+   * Put a job already open onto a sheet its set gained later (the site plan
+   * tab; owner, 17 Nov 2026, Q4). The plan is planAddTemplate's; nothing
+   * recorded changes. Certifier only (roles.mjs).
+   */
+  async 'inspection.add_template'(db, p) {
+    const plan = await planAddTemplate(db, p.inspectionId, p.templateCode);
+    await db.query(`INSERT INTO inspection_template (inspection_id, template_id) VALUES ($1, $2)`, [p.inspectionId, plan.templateId]);
+    if (plan.leaveOut.length) {
+      await db.query(
+        `INSERT INTO inspection_section_excluded (inspection_id, section_id, reason)
+         SELECT $1, s.id, 'not_chosen'
+         FROM jsonb_to_recordset($2::jsonb) AS x(template text, ordinal int)
+         JOIN checksheet_template t ON t.code = x.template
+         JOIN inspection_template pin ON pin.template_id = t.id AND pin.inspection_id = $1
+         JOIN checksheet_section s ON s.template_id = t.id AND s.ordinal = x.ordinal
+         ON CONFLICT DO NOTHING`,
+        [p.inspectionId, JSON.stringify(plan.leaveOut)]);
+    }
+    const { templateId, leaveOut, ...result } = plan;
+    return result;
+  },
+
   /** Record or update the result against one item. IPS 21(1)(c),(e),(f). */
   async 'finding.upsert'(db, p, ctx) {
     let itemId = null;
@@ -630,6 +653,58 @@ const handlers = {
 
 /** Who may accept evidence (Q3): not a viewer, not a peer reviewer. */
 export const EVIDENCE_REVIEWERS = new Set(['reviewer', 'admin', 'certifier']);
+
+/**
+ * What putting an open inspection onto one more sheet would do, without
+ * doing it (the preview route reads it; inspection.add_template applies it).
+ * The sheet must be current and in the job's set; the job must not have a
+ * certificate. The set's omits for the new sheet are left out (site plan §3
+ * on a location). An omitted section of a sheet already pinned (general §8,
+ * which the tab replaces) is left out only if nothing on it was answered: an
+ * answered section stays, so nothing recorded leaves the PDF.
+ */
+export async function planAddTemplate(db, inspectionId, code) {
+  if (inspectionId == null) throw reject('inspectionId is required');
+  const i = await db.query(
+    `SELECT i.job_id, j.class_key, EXISTS (SELECT 1 FROM certificate c WHERE c.job_id = i.job_id) AS issued
+     FROM inspection i JOIN job j ON j.id = i.job_id WHERE i.id = $1`, [inspectionId]);
+  if (!i.rows.length) throw reject(`inspection ${inspectionId} not found`);
+  const { job_id: jobId, class_key: classKey, issued } = i.rows[0];
+  if (issued) throw reject('the certificate for this job has issued: its check sheets stay as they were');
+  const set = sheetSet(classKey);
+  if (!set?.templates?.includes(code)) throw reject(`${code} is not one of the check sheets for this job's class`);
+  const t = await db.query(`SELECT id, revision FROM checksheet_template WHERE code = $1 AND status = 'current' ORDER BY revision DESC LIMIT 1`, [code]);
+  if (!t.rows.length) throw reject(`no current ${code} check sheet`);
+  const pinned = await db.query(
+    `SELECT t.code FROM inspection_template p JOIN checksheet_template t ON t.id = p.template_id WHERE p.inspection_id = $1`, [inspectionId]);
+  const pinnedCodes = pinned.rows.map((r) => r.code);
+  if (pinnedCodes.includes(code)) throw reject(`this inspection is already on ${code}`);
+  const leaveOut = [], keeps = [];
+  for (const s of set.omit ?? []) {
+    for (const ordinal of s.ordinals ?? []) {
+      if (s.template === code) { leaveOut.push({ template: code, ordinal }); continue; }
+      if (!pinnedCodes.includes(s.template)) continue;
+      const st = await db.query(
+        `SELECT EXISTS (SELECT 1 FROM inspection_section_excluded x WHERE x.inspection_id = $1 AND x.section_id = s.id) AS out,
+                EXISTS (SELECT 1 FROM finding f JOIN checksheet_item it ON it.id = f.item_id
+                        WHERE f.inspection_id = $1 AND it.section_id = s.id) AS answered
+         FROM checksheet_section s JOIN checksheet_template t ON t.id = s.template_id
+         JOIN inspection_template p ON p.template_id = t.id AND p.inspection_id = $1
+         WHERE t.code = $2 AND s.ordinal = $3`, [inspectionId, s.template, ordinal]);
+      const row = st.rows[0];
+      if (!row || row.out) continue;
+      if (row.answered) keeps.push(`${s.template}#${ordinal}`);
+      else leaveOut.push({ template: s.template, ordinal });
+    }
+  }
+  const key = (x) => `${x.template}#${x.ordinal}`;
+  return {
+    jobId, inspectionId, adds: code, revision: t.rows[0].revision, templateId: t.rows[0].id, leaveOut,
+    leavesOut: leaveOut.map(key).sort(),
+    keeps: keeps.sort(),
+    keepsWhy: keeps.length ? 'answered on this job: kept on the record and the check sheet PDF' : null,
+  };
+}
 
 /** The version [p.supersedesId] names, checked: same job, not already replaced. */
 async function priorVersion(db, p) {

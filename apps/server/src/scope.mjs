@@ -20,6 +20,9 @@ export function sheetSet(classKey) {
   return catalogue.sets.find((x) => x.key === classKey) ?? null;
 }
 
+/** Tests only: a catalogue of the test's own (null restores the file). */
+export function setCatalogueForTests(c) { catalogue = c; }
+
 const known = (auth, key) => !!key && auth.authorisations.some((a) => a.key === key);
 
 /** A set is authorised by its own authorisation, or when every choice carries one. */
@@ -69,6 +72,12 @@ export function excludedSections(set, choices) {
         if (!kept.has(id(s.template, o))) out.set(id(s.template, o), { template: s.template, ordinal: o, reason: 'not_chosen' });
       }
     }
+  }
+  // A set-level omit (17 Nov 2026): sections no new job on the set assesses,
+  // e.g. general §8 once the site plan has its own tab. Resolved at open, so
+  // jobs opened before stay as they were.
+  for (const s of set.omit ?? []) {
+    for (const o of s.ordinals ?? []) out.set(id(s.template, o), { template: s.template, ordinal: o, reason: 'not_chosen' });
   }
   for (const s of set.notInScope ?? []) {
     for (const o of s.ordinals ?? []) out.set(id(s.template, o), { template: s.template, ordinal: o, reason: 'not_in_scope' });

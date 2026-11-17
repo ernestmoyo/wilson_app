@@ -10,7 +10,7 @@ import { createHash } from 'crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
-import { applyEvents, EVENT_TYPES } from './sync/apply.mjs';
+import { applyEvents, EVENT_TYPES, planAddTemplate } from './sync/apply.mjs';
 import { jobPurgeState, clientPurgeState } from './sync/purge.mjs';
 import { explain, isClientError } from './sync/errors.mjs';
 import { assetPath } from './db.mjs';
@@ -1173,6 +1173,17 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
 
   // ── catalogues: what the certifier may certify, and the sheet sets ──────
   // ── hard delete previews (30 Oct 2026): read-only, the state the events use ─
+  // What inspection.add_template would do to this inspection: read only.
+  app.get('/api/inspections/:id/add-template-preview', wrap(async (req, res) => {
+    try {
+      const { templateId, leaveOut, ...plan } = await planAddTemplate(db, Number(req.params.id), String(req.query.code ?? ''));
+      res.json(plan);
+    } catch (e) {
+      if (e.code === '22P02') return res.status(400).json({ error: e.message });
+      throw e;
+    }
+  }));
+
   app.get('/api/jobs/:id/purge-preview', wrap(async (req, res) => {
     if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'deleting a job needs a compliance certifier', clause: 'Role' });
     const st = await jobPurgeState(db, Number(req.params.id));

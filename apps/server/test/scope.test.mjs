@@ -60,6 +60,12 @@ await step('sections of choices not picked are excluded; a shared section stays;
   expect(excludedSections({ key: 'plain' }, null).length === 0, 'plain set excluded something');
 });
 
+await step('a set-level omit leaves a section out of every new job on the set (site plan tab, 17 Nov 2026)', async () => {
+  const set = { key: 'loc', omit: [{ template: 'general', ordinals: [8] }, { template: 'site-plan', ordinals: [3] }] };
+  const got = excludedSections(set, null).map((s) => `${s.template}#${s.ordinal}:${s.reason}`).sort();
+  expect(JSON.stringify(got) === JSON.stringify(['general#8:not_chosen', 'site-plan#3:not_chosen']), JSON.stringify(got));
+});
+
 // ── through the API ──────────────────────────────────────────────────────
 const db = await connect({ url: null });
 await migrate(db);

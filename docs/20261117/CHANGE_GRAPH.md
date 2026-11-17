@@ -241,3 +241,15 @@ Ten questions, each changing what gets built. For information (no answer needed)
 9. Stationary container outcome: grant or refuse only (no conditional certificate), and which details should the certificate show (container ID, capacity, substances, design code, year)? (Today: every job offers grant / conditional / refuse with location wording.)
 10. The site plan sheet says "Tool by Comsol Limited … no liability accepted". May we use its wording without that line? (Today: portal sheets carry Assure Safety branding only.)
 ```
+
+## Owner answers (17 Nov 2026)
+
+- **Q1: yes.** The three checks made today (plan specific to the place and accurate; elevation drawings where relevant; separate drawings for complex sites) stay, as items on the new tab.
+- **Q4: move the open jobs to the new tab, "as long as we are not distorting what's live".** Built as `inspection.add_template` (certifier only) with a read-only preview (`GET /api/inspections/:id/add-template-preview?code=site-plan`). Nothing recorded changes: every finding keeps its item and revision. General §8 is left out only where it was never answered; an answered §8 stays on the record and the PDF beside the new tab. A job with a certificate is never moved. Running it on live is a separate yes, per job, after the owner sees each preview.
+- Still waiting on Tatenda: Q2, Q3, Q5–Q10.
+
+## Built so far (branch feat/site-plan-scs)
+
+- **Phase 0** (`a50bb6b`): `resolveItemId` refuses answers outside the inspection's pinned sheets (`test/pin-strict.test.mjs`, red then green); the app shows an open inspection only its pinned sheets (`templatesForJob`, `test/pinned_templates_test.dart`).
+- **Phase 1**: set-level `omit` in `scope.mjs` (`scope.test.mjs`); `inspection.add_template` + preview (`test/add-sheet.test.mjs`, red then green). Not yet wired: `site-plan` is not in any set, so nothing changes on live until Phase 2.
+- Server 21 suites green; app 200 tests green.
