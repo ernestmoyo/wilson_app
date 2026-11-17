@@ -203,6 +203,17 @@ List<ChecksheetTemplate> templatesFor(String? classKey) {
   return [for (final code in set.templates) kTemplatesByCode[code]!];
 }
 
+/// The sheets one job shows. Before its inspection is open: the class set.
+/// After: only the sheets the inspection was opened on (its pins), in the
+/// set's order, so a sheet added to the class later never reaches a job in
+/// progress (17 Nov 2026, F2; the server refuses answers outside the pins).
+List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedCodes) {
+  if (pinnedCodes == null || pinnedCodes.isEmpty) return templatesFor(classKey);
+  final set = (kSheetSetsByKey[classKey] ?? kSheetSetsByKey['class_6_8']!).templates;
+  final ordered = [...set.where(pinnedCodes.contains), ...pinnedCodes.where((c) => !set.contains(c))];
+  return [for (final code in ordered) ?kTemplatesByCode[code]];
+}
+
 /// location | handler | cylinder for a sheet set key.
 String kindFor(String? classKey) => (kSheetSetsByKey[classKey] ?? kSheetSetsByKey['class_6_8']!).kind;
 
@@ -250,7 +261,12 @@ Future<Inspection> openInspectionForJob(ApiClient api, SyncService sync, int job
     siteAddress: loc['address'] as String? ?? '',
     certifierName: CurrentUser.name,
     classKey: job.classKey ?? 'class_6_8',
-    templates: templatesFor(job.classKey ?? 'class_6_8'),
+    // An inspection already open shows the sheets it was opened on.
+    templates: templatesForJob(job.classKey ?? 'class_6_8', () {
+      final inspections = (job.raw['inspections'] as List?) ?? const [];
+      final codes = inspections.isEmpty ? null : (inspections.first as Map)['template_codes'] as List?;
+      return codes?.map((c) => '$c').toList();
+    }()),
   )..jobId = job.jobId;
 
   // Opening the sheet from "Start site inspection" walks the job to stage 4.

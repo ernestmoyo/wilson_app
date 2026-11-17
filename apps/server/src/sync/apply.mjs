@@ -34,7 +34,35 @@ function reject(reason, code = '22P02') {
   return e;
 }
 
+/**
+ * The check sheet item a (code, section, item) names. An inspection with
+ * pinned templates resolves only inside them (17 Nov 2026, F1): an item only
+ * a newer revision has, or a code the inspection was never opened on, is
+ * refused. Filing it against the current template would put the answer off
+ * the check sheet PDF while still counting it as an open non-compliance.
+ * Without an inspection, or one with no pins (old data), the current
+ * template is used as before.
+ */
 async function resolveItemId(db, inspectionId, templateCode, sectionOrdinal, itemOrdinal) {
+  if (inspectionId != null) {
+    const pinned = await db.query(
+      `SELECT t.code, t.revision FROM inspection_template p JOIN checksheet_template t ON t.id = p.template_id
+       WHERE p.inspection_id = $1`, [inspectionId]);
+    if (pinned.rows.length) {
+      const r = await db.query(
+        `SELECT i.id FROM checksheet_item i
+         JOIN checksheet_section s ON s.id = i.section_id
+         JOIN inspection_template p ON p.template_id = s.template_id AND p.inspection_id = $1
+         JOIN checksheet_template t ON t.id = s.template_id
+         WHERE t.code = $2 AND s.ordinal = $3 AND i.ordinal = $4`,
+        [inspectionId, templateCode, sectionOrdinal, itemOrdinal]);
+      if (r.rows.length) return r.rows[0].id;
+      const pin = pinned.rows.find((x) => x.code === templateCode);
+      throw reject(pin
+        ? `item ${sectionOrdinal}.${itemOrdinal} is not on the check sheet this inspection was opened on (${templateCode} rev ${pin.revision}): nothing was recorded`
+        : `${templateCode} is not one of the check sheets this inspection was opened on: nothing was recorded`);
+    }
+  }
   const r = await db.query(
     `SELECT i.id
      FROM checksheet_item i
