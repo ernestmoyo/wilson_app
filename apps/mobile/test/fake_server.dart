@@ -113,6 +113,9 @@ class FakeServer {
   /// 'server' (disk: bytes POSTed here) or 'direct' (Blob/Spaces: PUT to storage).
   String evidenceMode = 'server';
 
+  /// The job's document ticket (?t=), as the server hands it out (17 Nov 2026).
+  String? docTicket;
+
   /// Bytes as they reached the server route or the storage PUT, by key.
   final Map<String, List<int>> stored = {};
 
@@ -258,6 +261,7 @@ class FakeServer {
 
   Map<String, dynamic> job() => {
         ...peerReviewPayload(),
+        'doc_ticket': ?docTicket,
         'id': 7,
         'stage': stage,
         'class_key': classKey,

@@ -14,13 +14,17 @@ import { applyEvents, EVENT_TYPES } from './sync/apply.mjs';
 import { jobPurgeState, clientPurgeState } from './sync/purge.mjs';
 import { explain, isClientError } from './sync/errors.mjs';
 import { assetPath } from './db.mjs';
-import { authenticate, hashPasscode, login, logout, tokenFromRequest } from './auth.mjs';
+import {
+  authenticate, authenticateDocTicket, clearDocCookie, docCookieFromRequest, hashPasscode, isDocumentRequest,
+  issueDocTicket, login, logout, setDocCookie, tokenFromRequest,
+} from './auth.mjs';
 import { canDecide, canRecord } from './roles.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
 import { setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
+import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
 import { buildBundleZip, bundleFileName, contentDisposition, exportKey, exportStore } from './export/bundle.mjs';
 import { safeFileName } from './export/naming.mjs';
 import { isPeerReviewer } from './roles.mjs';
@@ -357,19 +361,30 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   const app = express();
   const evidenceBackend = evidenceStore ?? defaultEvidenceStore();
   app.use(express.json({ limit: '2mb' }));
-  // A signed link carries ?token= (documents opened in a new tab); never let
-  // the browser pass that address on to another site.
+  // A document address never travels on to another site.
   app.use((_req, res, next) => { res.set('Referrer-Policy', 'no-referrer'); next(); });
-  app.use(cors({ origin: allowedOrigin ?? true, credentials: true }));
+  // Credentials only for a named origin: with any origin reflected, no other
+  // site may make a cookie-carrying read (the app itself is same-origin and
+  // sends a bearer header).
+  app.use(cors({ origin: allowedOrigin ?? true, credentials: !!allowedOrigin }));
 
   const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 
-  // Identity. A bearer token (or ?token= for pages the browser opens itself)
-  // names the user; that name is the server's, not the client's. With
+  // Identity. A bearer token names the user; that name is the server's, not
+  // the client's. A document the browser opens in a tab is opened by the
+  // document cookie instead, and only a document (auth.mjs). With
   // AUTH_REQUIRED=1 nothing else is accepted. Without it (tests, local dev)
   // the x-user-id header still works, and the sync route's body userId too.
   app.use((req, _res, next) => (async () => {
-    const session = await authenticate(db, tokenFromRequest(req));
+    const bearer = tokenFromRequest(req);
+    let session = await authenticate(db, bearer);
+    const cookie = docCookieFromRequest(req);
+    if (session && cookie !== bearer) setDocCookie(req, _res, bearer);
+    else if (!session && isDocumentRequest(req)) {
+      session = (cookie && await authenticate(db, cookie))
+        || (typeof req.query?.t === 'string' && await authenticateDocTicket(db, req.query.t, req.path))
+        || null;
+    }
     const headerUser = requireAuth ? null : (req.header('x-user-id') ? Number(req.header('x-user-id')) : null);
     let role = session?.role ?? null;
     if (!role && headerUser) {
@@ -426,10 +441,14 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     if (!b.passcode) return res.status(400).json({ error: 'passcode is required' });
     const out = await login(db, { email: b.email, passcode: b.passcode, deviceId: b.deviceId ?? req.ctx.deviceId });
     if (!out) return res.status(401).json({ error: 'email or passcode not recognised' });
+    res.removeHeader('Set-Cookie');
+    setDocCookie(req, res, out.token);
     res.json({ ...out, user: { ...out.user, ...(await personFlags(out.user.id)) } });
   }));
   app.post('/api/auth/logout', wrap(async (req, res) => {
     await logout(db, tokenFromRequest(req));
+    res.removeHeader('Set-Cookie');
+    clearDocCookie(req, res);
     res.json({ ok: true });
   }));
   app.get('/api/auth/me', wrap(async (req, res) => {
@@ -711,7 +730,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 JOIN checksheet_template t ON t.id = s.template_id
                 WHERE ins.job_id = $1 ORDER BY t.code, s.ordinal, i.ordinal`, [id]),
       // Every version, the current one marked (Q3/Q4, 20 Oct 2026).
-      db.query(`SELECT e.id, e.finding_id, e.kind, e.sha256, e.storage_key, e.original_name, e.mime, e.bytes, e.provenance,
+      db.query(`SELECT e.id, e.finding_id, e.kind, e.sha256, e.storage_key, e.original_name, e.label, e.mime, e.bytes, e.provenance,
                        e.captured_by_name, e.captured_by_occupation, e.captured_at, e.captured_where, e.retain_until,
                        e.version, e.supersedes_id, e.uploaded_by, ub.full_name AS uploaded_by_name, e.uploaded_at,
                        e.review_state, e.reviewed_by, rb.full_name AS reviewed_by_name, e.reviewed_at, e.review_note,
@@ -784,13 +803,17 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
 
     const review = await peerReviewPayload(id);
     const counts = findings.rows.reduce((a, f) => ((a[f.status] = (a[f.status] ?? 0) + 1), a), {});
+    // The name each file has in the check sheet PDF and the ZIP, so the app shows the same one.
+    const fileNames = new Map((await loadJobEvidence(db, id)).map((e) => [String(e.id), e.fileName]));
     res.json({
       ...review,
       ...j.rows[0],
       inspections: insp.rows,
       findings: findings.rows,
       findingCounts: counts,
-      evidence: evidence.rows,
+      evidence: evidence.rows.map((e) => ({ ...e, file_name: fileNames.get(String(e.id)) ?? null })),
+      // Opens this job's documents where the cookie does not reach (auth.mjs).
+      doc_ticket: await issueDocTicket(db, tokenFromRequest(req), id),
       certificate: cert.rows[0] ?? null,
       retention: retention.rows[0] ?? null,
       transitions: transitions.rows,
@@ -1434,6 +1457,24 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     res.type('html').send(renderNonComplianceReport({ ...data, letterhead: letterheadImages() }));
   }));
 
+  // The same report as a file to keep and send to WorkSafe (Tatenda, 17 Nov 2026).
+  const nonCompliancePdfFor = async (id) => {
+    const data = await nonComplianceData(id);
+    if (!data) return null;
+    const pdf = await renderNonCompliancePdf(data, {
+      logoPath: assetPath('brand/logo-white.png', 'packages/checksheets/brand/logo-white.png'),
+      company: renderMod.COMPANY,
+    });
+    const name = `${safeFileName(`Non-compliance report - ${data.job.client} - ${data.job.location ?? ''} - job ${id}`, 120)}.pdf`;
+    return { pdf, name };
+  };
+  app.get('/api/jobs/:id/non-compliance.pdf', wrap(async (req, res) => {
+    const out = await nonCompliancePdfFor(Number(req.params.id));
+    if (!out) return res.status(404).json({ error: 'job not found' });
+    res.set('Content-Disposition', contentDisposition(out.name));
+    res.type('application/pdf').send(out.pdf);
+  }));
+
   // ── exports: the checksheet PDF and the job bundle (contract C) ─────────
   // Any signed-in role may download, a viewer included: these are reads.
   const checksheetPdfFor = (id) => checksheetPdf(db, id, {
@@ -1473,6 +1514,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       checksheetPdf: out.pdf,
       certificateHtml,
       nonComplianceHtml: renderNonComplianceReport({ ...ncData, letterhead: letterheadImages() }),
+      nonCompliancePdf: (await nonCompliancePdfFor(id))?.pdf ?? null,
       evidence, missing,
     });
     return { zip, files, fileName: bundleFileName(id, out.data.job.legal_name) };
@@ -1502,34 +1544,38 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   }
 
   app.post('/api/jobs/:id/bundle', wrap((req, res) => sendBundle(req, res, { redirect: false })));
-  // The app opens this in the browser with ?token= (a page cannot POST with a
-  // bearer header); same bundle, a download or a redirect to the stored copy.
+  // The app opens this in the browser (the document cookie, since a tab
+  // carries no bearer header); same bundle, a download or a redirect to the stored copy.
   app.get('/api/jobs/:id/bundle.zip', wrap((req, res) => sendBundle(req, res, { redirect: true })));
 
   // ── send a document to the client, and record that it went ──────────────
   app.post('/api/jobs/:id/send', wrap(async (req, res) => {
     const id = Number(req.params.id);
     const { document, to, subject } = req.body ?? {};
-    if (!canRecord(req.ctx.role)) return res.status(403).json({ error: 'a viewer cannot send', clause: 'Role' });
+    // Only the compliance certifier writes to the client (Tatenda, 17 Nov 2026),
+    // whatever the document; the mail goes from compliancecertifier@ (mail.mjs).
+    if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'sending to the client needs the compliance certifier', clause: 'Role' });
     if (!to || !/^[^@\s]+@[^@\s]+$/.test(to)) return res.status(400).json({ error: 'a recipient email is required' });
-    let html, label;
+    let html, label, attachment;
     if (document === 'certificate') {
-      if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'sending a certificate needs a compliance certifier', clause: 'Role' });
       const r = await fetchCertificateHtml(id);
       if (!r) return res.status(404).json({ error: 'no certificate issued for this job' });
       html = r; label = 'certificate';
+      attachment = { filename: 'certificate.html', content: html };
     } else if (document === 'non_compliance') {
       const data = await nonComplianceData(id);
       if (!data) return res.status(404).json({ error: 'job not found' });
       html = renderNonComplianceReport({ ...data, letterhead: letterheadImages() }); label = 'non-compliance report';
+      const pdf = await nonCompliancePdfFor(id);
+      attachment = { filename: pdf.name, content: pdf.pdf, contentType: 'application/pdf' };
     } else {
       return res.status(400).json({ error: "document must be 'certificate' or 'non_compliance'" });
     }
     const result = await sendMail({ to, subject: subject ?? `Assure Safety: ${label}`, html,
-      text: `Please find the ${label} attached.`, attachments: [{ filename: `${label.replace(/ /g, '-')}.html`, content: html }] });
+      text: `Please find the ${label} attached.`, attachments: [attachment] });
     const summary = result.sent
       ? `Emailed the ${label} to ${to}`
-      : `Prepared the ${label} for ${to} (email not sent: ${result.reason})`;
+      : `Prepared the ${label} for ${to} (not sent by the portal: ${result.reason}; to go from the certifier's own email)`;
     await db.query(
       `INSERT INTO communication (job_id, direction, medium, party, summary, occurred_at, recorded_by)
        VALUES ($1,'outbound','email',$2,$3,now(),$4)`,

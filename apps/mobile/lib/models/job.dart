@@ -345,6 +345,10 @@ class JobRecord {
   final List<Communication> communications;
   final List<JobEvent> events;
   final String? managerEmail;
+
+  /// Opens this job's documents (?t=) where the browser's cookie does not
+  /// reach, an iPad home-screen app (17 Nov 2026): two hours, this job only.
+  final String? docTicket;
   final bool interestDeclared;
   final bool? conflictFound;
   final JobCertificate? certificate;
@@ -399,6 +403,7 @@ class JobRecord {
     this.communications = const [],
     this.events = const [],
     this.managerEmail,
+    this.docTicket,
     this.interestDeclared = false,
     this.conflictFound,
     this.certificate,
@@ -528,6 +533,7 @@ class JobRecord {
         }
         return null;
       })(),
+      docTicket: j['doc_ticket'] as String?,
       interestDeclared: interests.isNotEmpty,
       conflictFound: interests.isEmpty ? null : (interests.first as Map)['conflict_found'] == true,
       certificate: cert == null

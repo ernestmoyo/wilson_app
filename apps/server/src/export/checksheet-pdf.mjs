@@ -58,7 +58,7 @@ export function regulationForClass(item, classKey) {
 export async function loadJobEvidence(db, jobId) {
   const r = await db.query(`
       SELECT e.id, e.finding_id, e.kind, e.mime, e.storage_key, e.sha256, e.bytes, e.original_name,
-             e.appendix_category, e.created_at,
+             e.appendix_category, e.label, e.created_at,
              e.supersedes_id, e.version, e.uploaded_at, e.review_state, e.reviewed_at, e.review_note,
              ub.full_name AS uploaded_by_name, rb.full_name AS reviewed_by_name,
              NOT EXISTS (SELECT 1 FROM evidence n WHERE n.supersedes_id = e.id) AS current,
@@ -212,7 +212,7 @@ const evidenceRuns = (it) => (it.evidenceVersions ?? it.evidence.map((name) => (
 ]);
 
 /** Word-wrap one paragraph run into lines of at most `width` points. */
-function wrap(doc, text, font, size, width) {
+export function wrap(doc, text, font, size, width) {
   doc.font(font).fontSize(size);
   const out = [];
   for (const para of pdfText(text).split('\n')) {

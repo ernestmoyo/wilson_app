@@ -9,6 +9,12 @@ class EvidenceFile {
   final int? findingId;
   final String kind;
   final String? originalName;
+
+  /// The name a person gave it ("Bund wall north"; 17 Nov 2026).
+  final String? label;
+
+  /// Its name in the check sheet PDF and the ZIP, as the server computes it.
+  final String? fileName;
   final String? storageKey;
   final String? sha256;
   final int? bytes;
@@ -33,6 +39,8 @@ class EvidenceFile {
     this.findingId,
     this.kind = 'photo',
     this.originalName,
+    this.label,
+    this.fileName,
     this.storageKey,
     this.sha256,
     this.bytes,
@@ -57,6 +65,8 @@ class EvidenceFile {
         findingId: _int(j['finding_id']),
         kind: j['kind'] as String? ?? 'photo',
         originalName: j['original_name'] as String?,
+        label: j['label'] as String?,
+        fileName: j['file_name'] as String?,
         storageKey: j['storage_key'] as String?,
         sha256: j['sha256'] as String?,
         bytes: _int(j['bytes']),
@@ -79,10 +89,11 @@ class EvidenceFile {
   bool get isAccepted => reviewState == 'accepted';
   bool get isNotAccepted => reviewState == 'not_accepted';
 
-  /// The name it arrived with, else what it is.
+  /// The name given to it, else the name it arrived with, else what it is.
   String get title {
-    final n = originalName?.trim();
-    if (n != null && n.isNotEmpty) return n;
+    for (final n in [label?.trim(), originalName?.trim()]) {
+      if (n != null && n.isNotEmpty) return n;
+    }
     return isDocument ? 'Document' : 'Photograph';
   }
 

@@ -99,3 +99,40 @@ graph LR
 3. May Bryan set a new passcode now? That signs every device out and kills the token in the WhatsApp screenshot; everyone signs in with the new one.
 4. Deactivate the other test accounts (Tendai, Josh, Office viewer, Document reviewer) so only Bryan exists?
 5. "Name or link" — should each evidence name in the check sheet PDF be clickable, opening the file from the extracted ZIP?
+
+## Built (17 Nov 2026, branch feat/tatenda-snags-1117)
+
+| Ask | What changed |
+|---|---|
+| C1 | History subtitle: "Every record on this job." (single login, B1). |
+| C2 | `GET /api/jobs/:id/non-compliance.pdf` (export/ncr-pdf.mjs, pdfkit, letterhead, rows split across pages); **Download PDF** button; ZIP carries `03 Non-compliance report.pdf` beside the HTML. |
+| C3 | `/send` needs the certifier for every document; NCR attached as PDF. Without SMTP: a dialog with **Download PDF** and **Open email** (mailto to the client), each its own tap; the log says "not sent by the portal … to go from the certifier's own email". |
+| C4 | PDFs ≤ 4 MiB go through `POST /api/evidence/upload` (the photo route proven on live); larger PDFs keep the direct Blob path (undiagnosed — needs Tatenda's error text). |
+| C5 | `evidence.label` (migration 017): Name field at capture, Name/Rename on a file until the certificate issues (`evidence.label` event, old→new in the sync result); names `Item 7.1 - 1 - <label>.ext`, ASCII-folded, kept by a new version; the app shows the PDF/ZIP name. |
+| F1 | `?token=` no longer read anywhere. Documents open by an HttpOnly SameSite=Strict cookie (GET, document routes only) or, where the cookie cannot reach (iPad home-screen app), a job ticket `?t=` (migration 018: random, hashed, one job, GET, 2 h, dies with its session). CORS credentials only for a named origin. |
+
+## Adviser (round 2 — Opus, on the diff)
+
+| # | Finding | Done |
+|---|---|---|
+| H1 | iPad home-screen app keeps cookies apart from Safari: documents would 401 there. | Job ticket `?t=` (above), delivered with the job so buttons open without an await. |
+| H2 | Opening PDF then mailto after awaits: second window popup-blocked. | Dialog with two buttons, one tap each. |
+| M1 | NCR row taller than a page was cut. | Rows split across pages, header repeated; test with a 900-word reason. |
+| M2 | PNG over 4 MiB still 413 on live (A3 not built). | **Deferred**: camera/gallery picks are capped at 2048 px; recorded here. |
+| M3 | CORS reflected any origin with credentials. | `credentials` only when ALLOWED_ORIGIN is set (it is not on live). |
+| L1 | Emoji-only name cleared the label while History said "named". | Refused with a reason. |
+| L2 | Rename shown after issue. | Hidden once the job has a certificate. |
+| L3 | "not sent" wording when Bryan then sends it himself. | Reworded. |
+| L4 | NCR data read twice for the ZIP. | Left (cheap). |
+
+## Results
+
+- Server: 19 suites green (`npm test -w apps/server`), incl. `snags-1117.test.mjs` 20/20. Three old tests changed on purpose: `?token=` → cookie (auth, export), reviewer no longer sends the NCR (loops); ZIP lists the NCR PDF (export).
+- App: `flutter analyze` (1 pre-existing info in sync_service.dart), `flutter test` 197 passed.
+- Browser walk on a local PGlite server (AUTH_REQUIRED=1): documents 200 by cookie with no token in the address; `/api/jobs/1` and `POST /api/sync` 401 by cookie; cookie invisible to script; History wording; Findings shows Download PDF; issuance check and History show "Bund wall north".
+- Not verified: the iPad home-screen app (the ticket path is tested server- and widget-side only); live Blob direct upload > 4 MB; the name field driven by hand in the browser.
+- Tests for the round-2 fixes were written alongside the fix, not before it.
+
+## Deploy notes
+
+Migrations 017 and 018 are additive (nullable column; new table). After deploy everyone signs in once more only if a document will not open (the cookie is set on the next API call anyway).

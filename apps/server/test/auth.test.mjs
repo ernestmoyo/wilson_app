@@ -90,11 +90,12 @@ await step('with the token the job routes work, and the signed-in user outranks 
   expect(j.body.transitions.every((t) => t.actor_id === 1), 'actor should be the signed-in user');
 });
 
-await step('the certificate page accepts ?token= because a browser tab carries no header', async () => {
+await step('the certificate page opens by the document cookie (a browser tab carries no header), never by ?token=', async () => {
   const noTok = await api.get(`/api/jobs/${jobId}/certificate.html`);
-  const withTok = await api.get(`/api/jobs/${jobId}/certificate.html?token=${token}`);
-  expect(noTok.status === 401, `no token → ${noTok.status}`);
-  expect(withTok.status === 404 && withTok.body.error.includes('no certificate'), `with token → ${withTok.status} ${withTok.text}`);
+  const inUrl = await api.get(`/api/jobs/${jobId}/certificate.html?token=${token}`);
+  const withCookie = await api.get(`/api/jobs/${jobId}/certificate.html`).set('cookie', `assure_doc=${token}`);
+  expect(noTok.status === 401 && inUrl.status === 401, `no token → ${noTok.status}, ?token= → ${inUrl.status}`);
+  expect(withCookie.status === 404 && withCookie.body.error.includes('no certificate'), `with cookie → ${withCookie.status} ${withCookie.text}`);
 });
 
 await step('logout revokes the token', async () => {

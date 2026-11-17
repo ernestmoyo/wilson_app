@@ -138,13 +138,16 @@ await step('the non-compliance report lists the item in the sheet\'s words with 
 });
 
 await step('sending records a communication even with no mail server configured', async () => {
-  const r = await api.post(`/api/jobs/${jobId}/send`).set(H(tokens.rev)).send({ document: 'non_compliance', to: 'jesh@example.com' });
+  const r = await api.post(`/api/jobs/${jobId}/send`).set(H(tokens.cert)).send({ document: 'non_compliance', to: 'jesh@example.com' });
   expect(r.status === 200 && r.body.sent === false, `${r.status} ${r.text}`);
   const j = (await api.get(`/api/jobs/${jobId}`).set(H(tokens.rev))).body;
   const c = j.communications.find((x) => x.party === 'jesh@example.com');
   expect(c && c.summary.includes('non-compliance report') && c.summary.includes('not sent'), JSON.stringify(j.communications));
-  const cert = await api.post(`/api/jobs/${jobId}/send`).set(H(tokens.rev)).send({ document: 'certificate', to: 'jesh@example.com' });
-  expect(cert.status === 403, 'a reviewer must not send a certificate');
+  // Only the compliance certifier writes to the client (Tatenda, 17 Nov 2026).
+  for (const document of ['certificate', 'non_compliance']) {
+    const rev = await api.post(`/api/jobs/${jobId}/send`).set(H(tokens.rev)).send({ document, to: 'jesh@example.com' });
+    expect(rev.status === 403, `a reviewer must not send the ${document}: ${rev.status}`);
+  }
   return c.summary;
 });
 

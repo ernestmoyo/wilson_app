@@ -210,6 +210,10 @@ void main() {
   });
 
   testWidgets('emailing the non-compliance report records a communication', (t) async {
+    final opened = <Uri>[];
+    final original = openExternalDocument;
+    openExternalDocument = (u) async { opened.add(u); return true; };
+    addTearDown(() => openExternalDocument = original);
     await pump(t);
     await tab(t, 'findings');
     expect(find.byKey(const ValueKey('nc-report')), findsOneWidget);
@@ -221,9 +225,65 @@ void main() {
     await t.pumpAndSettle();
     expect(server.sent.single['document'], 'non_compliance');
     expect(server.sent.single['to'], 'jesh@argenta.example');
+    // No mail server yet: nothing opens by itself (a second window would be
+    // popup-blocked); two buttons, each its own tap. Bryan's own mail program
+    // opens addressed to the client, so it really goes from compliancecertifier@.
+    expect(opened, isEmpty);
+    await t.tap(find.byKey(const ValueKey('send-download')));
+    await t.tap(find.byKey(const ValueKey('send-mail')));
+    await t.pump();
+    expect(opened.first.path, '/api/jobs/7/non-compliance.pdf');
+    final mail = opened.singleWhere((u) => u.scheme == 'mailto');
+    expect(mail.path, 'jesh@argenta.example');
+    expect(mail.queryParameters['subject'], contains('Non-compliance report'));
+    await t.tap(find.byKey(const ValueKey('send-done')));
+    await t.pumpAndSettle();
     // The server's record of it is on the Communications tab.
     await tab(t, 'communications');
     expect(find.textContaining('Prepared the non-compliance report for jesh@argenta.example'), findsOneWidget);
+  });
+
+  testWidgets('the non-compliance report downloads as a PDF, no token in the address', (t) async {
+    final opened = <Uri>[];
+    final original = openExternalDocument;
+    openExternalDocument = (u) async { opened.add(u); return true; };
+    addTearDown(() => openExternalDocument = original);
+    await pump(t);
+    await tab(t, 'findings');
+    await t.tap(find.byKey(const ValueKey('nc-pdf')));
+    await t.pump();
+    expect(opened.single.path, '/api/jobs/7/non-compliance.pdf');
+    expect(opened.single.queryParameters, isEmpty);
+  });
+
+  testWidgets('with a document ticket from the server, every document link carries it (?t=), never the session', (t) async {
+    server.docTicket = 'a' * 48;
+    final opened = <Uri>[];
+    final original = openExternalDocument;
+    openExternalDocument = (u) async { opened.add(u); return true; };
+    addTearDown(() => openExternalDocument = original);
+    await pump(t);
+    await tab(t, 'findings');
+    await t.tap(find.byKey(const ValueKey('nc-pdf')));
+    await t.tap(find.byKey(const ValueKey('nc-report')));
+    await t.pump();
+    expect(opened.map((u) => u.queryParameters), everyElement(equals({'t': 'a' * 48})));
+  });
+
+  testWidgets('only the certifier emails the client: a reviewer sees no Email to client', (t) async {
+    CurrentUser.apply(const Session(token: 't', userId: 2, fullName: 'Document reviewer', occupation: 'Reviewer', role: 'reviewer'));
+    addTearDown(() => CurrentUser.apply(const Session(token: 't', userId: 1, fullName: 'Bryan Wilson', occupation: 'Compliance certifier', role: 'certifier')));
+    await pump(t);
+    await tab(t, 'findings');
+    expect(find.byKey(const ValueKey('nc-pdf')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nc-send')), findsNothing);
+  });
+
+  testWidgets('history reads as the record of the job, not "by person"', (t) async {
+    await pump(t);
+    await tab(t, 'history');
+    expect(find.textContaining('by person'), findsNothing);
+    expect(find.textContaining('Every record on this job.'), findsOneWidget);
   });
 
   testWidgets('a reviewer sees no decide buttons: no interests, no verify, no issue', (t) async {
