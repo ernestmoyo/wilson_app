@@ -1,12 +1,13 @@
 {
-  "note": "A sheet set is what a job inspects against. Named by what it is, not by a code. `kind` tells the app which subject the sheet is about: a location (client/site/hazardous substance location), a handler (an applicant), or cylinders (a PCBU importing batches). `authorisation` points at the WorkSafe register entry that permits it. A set may instead carry `choices`, picked at job start: a section listed under a choice appears only when that choice is picked; a section listed under no choice always appears; `notInScope` sections are never assessed. A set is authorised when its `authorisation` resolves, or when it has choices and every choice's `authorisation` resolves; otherwise the app will not open a job on it. Why each section sits where it does: CHOICES.md.",
+  "note": "A sheet set is what a job inspects against. Named by what it is, not by a code. `kind` tells the app which subject the sheet is about: a location (client/site/hazardous substance location), a handler (an applicant), or cylinders (a PCBU importing batches). `authorisation` points at the WorkSafe register entry that permits it. A set may instead carry `choices`, picked at job start: a section listed under a choice appears only when that choice is picked; a section listed under no choice always appears; `notInScope` sections are never assessed; `omit` sections are left out of every new job on the set (general §8 since the Site plan tab, 17 Nov 2026; jobs opened before keep theirs). An omit with `when` applies only if that sheet is on the job too, so a job is never left with neither. A set is authorised when its `authorisation` resolves, or when it has choices and every choice's `authorisation` resolves; otherwise the app will not open a job on it. Why each section sits where it does: CHOICES.md.",
   "sets": [
     {
       "key": "class_6_8",
       "kind": "location",
       "name": "Location: classes 6 or 8",
       "detail": "Locations where class 6 or 8 substances are present, in packages up to 5,000 kg or 5,000 L",
-      "templates": ["wks17-general", "wks17-class-6-1a-6-1b-6-1c-8-2a-8"],
+      "templates": ["wks17-general", "wks17-class-6-1a-6-1b-6-1c-8-2a-8", "site-plan"],
+      "omit": [{ "template": "wks17-general", "ordinals": [8], "when": "site-plan" }, { "template": "site-plan", "ordinals": [3] }],
       "authorisation": "location-6-8"
     },
     {
@@ -14,7 +15,8 @@
       "kind": "location",
       "name": "Location: classes 2 and 3.1",
       "detail": "Flammable gases (2.1.1), aerosols (2.1.2) and flammable liquids (3.1). Pick what is present; only those sections are assessed",
-      "templates": ["wks17-general", "wks17-class-2-and-3-1-substances"],
+      "templates": ["wks17-general", "wks17-class-2-and-3-1-substances", "site-plan"],
+      "omit": [{ "template": "wks17-general", "ordinals": [8], "when": "site-plan" }, { "template": "site-plan", "ordinals": [3] }],
       "authorisation": null,
       "choices": [
         { "key": "2_1_1_gases", "label": "Class 2.1.1: flammable gases in packages or cylinders (up to 2,000 kg)",
@@ -48,7 +50,8 @@
       "kind": "location",
       "name": "Location: class 5.1.1 and 5.1.2",
       "detail": "Oxidising substances: packages up to 30,000 kg or L, stationary containers up to 30,000 L",
-      "templates": ["wks17-general", "wks17-class-5-1-1-and-5-1-2"],
+      "templates": ["wks17-general", "wks17-class-5-1-1-and-5-1-2", "site-plan"],
+      "omit": [{ "template": "wks17-general", "ordinals": [8], "when": "site-plan" }, { "template": "site-plan", "ordinals": [3] }],
       "authorisation": "location-5-1-1"
     },
     {
@@ -56,7 +59,8 @@
       "kind": "location",
       "name": "Location: classes 3.2 and 4",
       "detail": "Liquid desensitised explosives (3.2), readily combustible solids (4.1.1) and self-reactive substances (4.1.2A to F), regulation 10.36. Appendix A authorises 4.1.1 only, in packages up to 2,000 kg or 2,000 L",
-      "templates": ["wks17-general", "wks17-class-3-2-and-4"],
+      "templates": ["wks17-general", "wks17-class-3-2-and-4", "site-plan"],
+      "omit": [{ "template": "wks17-general", "ordinals": [8], "when": "site-plan" }, { "template": "site-plan", "ordinals": [3] }],
       "authorisation": "location-4-1-1"
     },
     {

@@ -128,7 +128,7 @@ const handlers = {
     // against the revisions just pinned, so they stay put through a re-seed.
     const jk = await db.query(`SELECT class_key, scope_choices FROM job WHERE id = $1`, [p.jobId]);
     const set = sheetSet(jk.rows[0]?.class_key);
-    const excluded = set ? excludedSections(set, jk.rows[0].scope_choices) : [];
+    const excluded = set ? excludedSections(set, jk.rows[0].scope_choices, Array.isArray(p.templateCodes) ? p.templateCodes : null) : [];
     if (excluded.length) {
       await db.query(
         `INSERT INTO inspection_section_excluded (inspection_id, section_id, reason)
@@ -683,6 +683,7 @@ export async function planAddTemplate(db, inspectionId, code) {
   for (const s of set.omit ?? []) {
     for (const ordinal of s.ordinals ?? []) {
       if (s.template === code) { leaveOut.push({ template: code, ordinal }); continue; }
+      if (s.when && s.when !== code && !pinnedCodes.includes(s.when)) continue;
       if (!pinnedCodes.includes(s.template)) continue;
       const st = await db.query(
         `SELECT EXISTS (SELECT 1 FROM inspection_section_excluded x WHERE x.inspection_id = $1 AND x.section_id = s.id) AS out,

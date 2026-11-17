@@ -19,7 +19,7 @@ import request from 'supertest';
 import { connect, migrate, seedDefaults } from '../src/db.mjs';
 import { buildApp } from '../src/app.mjs';
 import { hashPasscode } from '../src/auth.mjs';
-import { sheetSet, setCatalogueForTests } from '../src/scope.mjs';
+import { sheetSet } from '../src/scope.mjs';
 
 let pass = 0;
 const problems = [];
@@ -40,15 +40,10 @@ const H = { 'x-device-id': 'add-sheet', 'x-user-id': '1' };
 const ev = (type, payload) => ({ id: randomUUID(), type, payload, occurredAt: new Date().toISOString() });
 const sync = (events, h = H) => api.post('/api/sync').set(h).send({ deviceId: 'add-sheet', events });
 
-// The new tab, current, three sections; and the class 6/8 set offering it with the omits.
-const sp = (await db.query(`INSERT INTO checksheet_template (code, revision, title, status) VALUES ('site-plan', 1, 'Site plan', 'current') RETURNING id`)).rows[0].id;
-for (const o of [1, 2, 3]) {
-  const s = (await db.query(`INSERT INTO checksheet_section (template_id, ordinal, title) VALUES ($1, $2, $3) RETURNING id`, [sp, o, ['Common', 'Hazardous substance location', 'Stationary container system'][o - 1]])).rows[0].id;
-  for (const i of [1, 2]) await db.query(`INSERT INTO checksheet_item (section_id, ordinal, action, records) VALUES ($1, $2, $3, 'A site plan')`, [s, i, `Site plan ${o}.${i}`]);
-}
+// The real catalogue and seed: class 6/8 offers the site plan tab, omits its §3,
+// and omits general §8 only when the tab is on the job.
 const real = sheetSet('class_6_8');
-setCatalogueForTests({ sets: [{ ...real, templates: [...real.templates, 'site-plan'],
-  omit: [{ template: GENERAL, ordinals: [8] }, { template: 'site-plan', ordinals: [3] }] }] });
+if (!real.templates.includes('site-plan')) throw new Error('class_6_8 does not offer site-plan');
 
 // Two jobs opened BEFORE the tab existed in their set (pinned to general + class sheet only).
 const open = async (name) => {
@@ -57,11 +52,9 @@ const open = async (name) => {
   if (!o.body.applied?.length) throw new Error(`open ${name}: ${c.status} ${JSON.stringify(c.body).slice(0, 200)} ${JSON.stringify(o.body).slice(0, 300)}`);
   return { jobId: c.body.jobId, inspectionId: o.body.applied[0].result.inspectionId };
 };
-setCatalogueForTests({ sets: [real] });
 const answered = await open('Answered store');
 const blank = await open('Blank store');
-setCatalogueForTests({ sets: [{ ...real, templates: [...real.templates, 'site-plan'],
-  omit: [{ template: GENERAL, ordinals: [8] }, { template: 'site-plan', ordinals: [3] }] }] });
+
 await sync([ev('finding.upsert', { inspectionId: answered.inspectionId, templateCode: GENERAL, sectionOrdinal: 8, itemOrdinal: 1, status: 'non_compliant', failureReason: 'No north point' }),
             ev('finding.upsert', { inspectionId: answered.inspectionId, templateCode: GENERAL, sectionOrdinal: 1, itemOrdinal: 1, status: 'compliant' })]);
 const snapshot = async (inspectionId) => JSON.stringify((await db.query(
@@ -69,6 +62,17 @@ const snapshot = async (inspectionId) => JSON.stringify((await db.query(
 const excluded = async (inspectionId) => (await db.query(
   `SELECT t.code, s.ordinal, x.reason FROM inspection_section_excluded x JOIN checksheet_section s ON s.id = x.section_id
    JOIN checksheet_template t ON t.id = s.template_id WHERE x.inspection_id = $1 ORDER BY 1, 2`, [inspectionId])).rows.map((r) => `${r.code}#${r.ordinal}`);
+
+await step('a job opened on the old sheets keeps general §8 (the tab is not on it): never neither', async () => {
+  expect(!(await excluded(blank.inspectionId)).length, JSON.stringify(await excluded(blank.inspectionId)));
+});
+
+await step('a new job opened with the tab: general §8 and the tab\'s §3 are left out', async () => {
+  const c = await api.post('/api/jobs').set(H).send({ client: { legalName: 'Add Sheet New Limited' }, site: { address: '1 Tab Road' }, location: { name: 'New store' }, classKey: 'class_6_8' });
+  const o = await sync([ev('inspection.open', { jobId: c.body.jobId, hsLocationId: c.body.hsLocationId, templateCodes: real.templates, equipmentUsed: 'iPad' })]);
+  const x = await excluded(o.body.applied[0].result.inspectionId);
+  expect(JSON.stringify(x) === JSON.stringify(['site-plan#3', `${GENERAL}#8`]), JSON.stringify(x));
+});
 
 await step('the preview says what would change, and changes nothing', async () => {
   const before = await snapshot(answered.inspectionId);

@@ -66,6 +66,13 @@ await step('a set-level omit leaves a section out of every new job on the set (s
   expect(JSON.stringify(got) === JSON.stringify(['general#8:not_chosen', 'site-plan#3:not_chosen']), JSON.stringify(got));
 });
 
+await step('an omit with when applies only if that sheet is on the job: an old app keeps general §8, never neither', async () => {
+  const set = { key: 'loc', templates: ['general', 'cls', 'site-plan'], omit: [{ template: 'general', ordinals: [8], when: 'site-plan' }] };
+  expect(excludedSections(set, null, ['general', 'cls']).length === 0, 'general §8 left out without the tab');
+  expect(excludedSections(set, null, ['general', 'cls', 'site-plan']).length === 1, 'general §8 kept beside the tab');
+  expect(excludedSections(set, null).length === 1, 'whole set: the tab is on it');
+});
+
 // ── through the API ──────────────────────────────────────────────────────
 const db = await connect({ url: null });
 await migrate(db);
@@ -202,7 +209,7 @@ await step('class 3.2/4 is listed and authorised through the 4.1.1 register entr
   const s = sets.body.sets.find((x) => x.key === 'class_3_2_4');
   expect(s, `class_3_2_4 not listed: ${sets.body.sets.map((x) => x.key)}`);
   expect(s.kind === 'location' && s.name === 'Location: classes 3.2 and 4', JSON.stringify(s));
-  expect(JSON.stringify(s.templates) === '["wks17-general","wks17-class-3-2-and-4"]', JSON.stringify(s.templates));
+  expect(JSON.stringify(s.templates) === '["wks17-general","wks17-class-3-2-and-4","site-plan"]', JSON.stringify(s.templates));
   expect(s.authorised === true, 'class_3_2_4 not authorised');
   expect(s.authorisationEntry?.key === 'location-4-1-1' && s.authorisationEntry.limits?.maxKg === 2000, JSON.stringify(s.authorisationEntry));
   expect(!sets.body.planned.some((p) => p.authorisation === 'location-4-1-1'), '4.1.1 still listed as planned');

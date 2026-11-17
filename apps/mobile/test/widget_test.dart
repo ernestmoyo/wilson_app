@@ -24,7 +24,7 @@ SessionStore signedIn() => MemorySessionStore()
 void main() {
   group('generated WKS-17 templates', () {
     test('all three templates load with the expected shape', () {
-      expect(kChecksheetTemplates.length, 8);
+      expect(kChecksheetTemplates.length, 9); // + the site plan tab (17 Nov 2026)
       final general = kTemplatesByCode['wks17-general']!;
       expect(general.sections.length, 8);
       expect(general.itemCount, 36);
@@ -45,7 +45,7 @@ void main() {
       final set = kSheetSetsByKey['class_3_2_4']!;
       expect(set.kind, 'location');
       expect(set.name, 'Location: classes 3.2 and 4');
-      expect(set.templates, ['wks17-general', 'wks17-class-3-2-and-4']);
+      expect(set.templates, ['wks17-general', 'wks17-class-3-2-and-4', 'site-plan']);
       expect(set.authorisation, 'location-4-1-1');
       // The general sheet's own class 3.2/4 view (the Argenta general tab).
       final general = kTemplatesByCode['wks17-general']!;

@@ -1038,6 +1038,438 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
     ]
   },
   {
+    "code": "site-plan",
+    "title": "Site Plan",
+    "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",
+    "classScope": [],
+    "revision": 1,
+    "status": "draft",
+    "sheet": {
+      "title": "Site Plan Checklist - Hazardous Substances",
+      "evidenceColumnLabel": "Evidence Portfolio",
+      "banner": null,
+      "columnHeaders": [
+        "Item",
+        "Regulation",
+        "Requirement",
+        "Records",
+        "Comments"
+      ],
+      "note": null,
+      "declaration": null,
+      "documentControl": null,
+      "scopeOfAuthorisation": null,
+      "reference": "Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3), 10.26(4)(b), 12.8(5)(b), 13.34(5)(b) and 17.80(1)",
+      "footer": null,
+      "kind": "location",
+      "subjectBlockTitle": null,
+      "subjectBlock": [],
+      "unitBlockTitle": null,
+      "unitBlock": null,
+      "authorisation": null,
+      "certificate": null
+    },
+    "sheetByClass": {
+      "class_6_8": {
+        "reference": "Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 13.34(5)(b)"
+      },
+      "class_2_3": {
+        "reference": "Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"
+      },
+      "class_5_1": {
+        "reference": "Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 12.8(5)(b)"
+      },
+      "class_3_2_4": {
+        "reference": "Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"
+      }
+    },
+    "sections": [
+      {
+        "ordinal": 1,
+        "number": "1",
+        "title": "Common",
+        "items": [
+          {
+            "ordinal": 1,
+            "number": "1",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "PCBU name",
+            "records": "A copy of the site plan showing the name of the PCBU",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 2,
+            "number": "2",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "Site address",
+            "records": "A copy of the site plan showing the address of the site",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 3,
+            "number": "3",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "Date and version number",
+            "records": "A copy of the site plan showing its date and version number",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 4,
+            "number": "4",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "Scale",
+            "records": "A copy of the site plan showing the scale that enables the plan to meet its purpose, so that a person inspecting it can identify actual distances and other relevant dimensions",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 5,
+            "number": "5",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "North arrow",
+            "records": "A copy of the site plan showing a north point accurately orientated",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 6,
+            "number": "6",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRaw": "3(3)",
+            "guidanceUrl": null,
+            "action": "Legend/key",
+            "records": "A copy of the site plan showing a legend or key that defines colours, shaded areas, symbols, abbreviations, etc.",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 7,
+            "number": "7",
+            "regulationRefs": [
+              "17.80(1)(a)"
+            ],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "13.34(5)(b)"
+              ],
+              "class_2_3": [
+                "10.26(4)(b)"
+              ],
+              "class_5_1": [
+                "12.8(5)(b)"
+              ],
+              "class_3_2_4": [
+                "10.26(4)(b)"
+              ]
+            },
+            "regulationRaw": "17.80, 10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Legal boundary of the site",
+            "records": "A copy of the site plan showing the legal boundary of the site, with the dimensions of what is shown in relation to that boundary",
+            "evidenceRequired": true
+          }
+        ]
+      },
+      {
+        "ordinal": 2,
+        "number": "2",
+        "title": "Hazardous substance location",
+        "items": [
+          {
+            "ordinal": 1,
+            "number": "1",
+            "regulationRefs": [],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "13.34(5)(b)(i)"
+              ],
+              "class_2_3": [
+                "10.26(4)(b)(i)"
+              ],
+              "class_5_1": [
+                "12.8(5)(b)(i)"
+              ],
+              "class_3_2_4": [
+                "10.26(4)(b)(i)"
+              ]
+            },
+            "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Physical position of all hazardous substance locations in relation to the site boundary",
+            "records": "A copy of the site plan showing the physical position of every hazardous substance location within the workplace in relation to the legal boundary of the site",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 2,
+            "number": "2",
+            "regulationRefs": [],
+            "regulationRefsByClass": {
+              "class_2_3": [
+                "10.26(4)(b)(ii)"
+              ],
+              "class_3_2_4": [
+                "10.26(4)(b)(ii)"
+              ]
+            },
+            "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009",
+            "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 3,
+            "number": "3",
+            "regulationRefs": [],
+            "regulationRefsByClass": {
+              "class_2_3": [
+                "10.26(4)(b)(ii)"
+              ],
+              "class_5_1": [
+                "12.8(5)(b)(ii)"
+              ],
+              "class_3_2_4": [
+                "10.26(4)(b)(ii)"
+              ]
+            },
+            "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Separation distances/controlled zones",
+            "records": "A copy of the site plan showing every controlled zone within the workplace and stating its separation distances, not only its outline",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 4,
+            "number": "4",
+            "regulationRefs": [],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "13.34(5)(b)(ii)"
+              ]
+            },
+            "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "(Class 6&8) all distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace",
+            "records": "A copy of the site plan stating the distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 5,
+            "number": "5",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "3(3)",
+                "13.34(5)(b)"
+              ],
+              "class_2_3": [
+                "3(3)",
+                "10.26(4)(b)"
+              ],
+              "class_5_1": [
+                "3(3)",
+                "12.8(5)(b)"
+              ],
+              "class_3_2_4": [
+                "3(3)",
+                "10.26(4)(b)"
+              ]
+            },
+            "regulationRaw": "13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Verify that the site plan— (a) is of the relevant place and is specific to that place; and (b) is accurate",
+            "records": "A copy of the site plan of the relevant place, checked against the site as found",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 6,
+            "number": "6",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "3(3)",
+                "13.34(5)(b)"
+              ],
+              "class_2_3": [
+                "3(3)",
+                "10.26(4)(b)"
+              ],
+              "class_5_1": [
+                "3(3)",
+                "12.8(5)(b)"
+              ],
+              "class_3_2_4": [
+                "3(3)",
+                "10.26(4)(b)"
+              ]
+            },
+            "regulationRaw": "13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Verify that the site plan includes, where relevant, elevation drawings",
+            "records": "A copy of the site plan, including, where relevant, elevation drawings",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 7,
+            "number": "7",
+            "regulationRefs": [
+              "3(3)"
+            ],
+            "regulationRefsByClass": {
+              "class_6_8": [
+                "3(3)",
+                "13.34(5)(b)"
+              ],
+              "class_2_3": [
+                "3(3)",
+                "10.26(4)(b)"
+              ],
+              "class_5_1": [
+                "3(3)",
+                "12.8(5)(b)"
+              ],
+              "class_3_2_4": [
+                "3(3)",
+                "10.26(4)(b)"
+              ]
+            },
+            "regulationRaw": "13.34(5)(b)",
+            "guidanceUrl": null,
+            "action": "Verify that, if relevant, and the scale and complexity of the workplace so demand, separate drawings are provided to meet the purpose",
+            "records": "A copy of the site plan, including, if relevant, and the scale and complexity of the workplace so demand, separate drawings provided to meet the purpose",
+            "evidenceRequired": true
+          }
+        ]
+      },
+      {
+        "ordinal": 3,
+        "number": "3",
+        "title": "Stationary container system",
+        "items": [
+          {
+            "ordinal": 1,
+            "number": "1",
+            "regulationRefs": [
+              "17.80(1)(a)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(a) if any separation distance required by these regulations extends to within 5 m of the legal boundary of the workplace, the location of that legal boundary; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to the legal boundary, where any required separation distance extends to within 5 m of it",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 2,
+            "number": "2",
+            "regulationRefs": [
+              "17.80(1)(b)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(b) every building; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to every building",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 3,
+            "number": "3",
+            "regulationRefs": [
+              "17.80(1)(c)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(c) every other stationary tank used to store a hazardous substance at the workplace; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to every other stationary tank used to store a hazardous substance at the workplace",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 4,
+            "number": "4",
+            "regulationRefs": [
+              "17.80(1)(d)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(d) every storage area for packages containing hazardous substances; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to every storage area for packages containing hazardous substances",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 5,
+            "number": "5",
+            "regulationRefs": [
+              "17.80(1)(e)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(e) every storage area for gas cylinders; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to every storage area for gas cylinders",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 6,
+            "number": "6",
+            "regulationRefs": [
+              "17.80(1)(f)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(f) every secondary containment system for any stationary tank that is part of the system; and",
+            "records": "A copy of the plan of the workplace showing every secondary containment system for any stationary tank that is part of the stationary container system",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 7,
+            "number": "7",
+            "regulationRefs": [
+              "17.80(1)(g)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(g) all fire-fighting equipment and facilities, including firewalls and vapour barriers; and",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to all fire-fighting equipment and facilities, including firewalls and vapour barriers",
+            "evidenceRequired": true
+          },
+          {
+            "ordinal": 8,
+            "number": "8",
+            "regulationRefs": [
+              "17.80(1)(h)"
+            ],
+            "regulationRaw": "r.17.80",
+            "guidanceUrl": null,
+            "action": "(h) every transfer point for a class 2.1.1 or class 3.1 substance.",
+            "records": "A copy of the plan of the workplace showing the position of the stationary container system in relation to every transfer point for a class 2.1.1 or class 3.1 substance",
+            "evidenceRequired": true
+          }
+        ]
+      }
+    ]
+  },
+  {
     "code": "wks17-class-2-and-3-1-substances",
     "title": "Check sheet Location Class 2 and 3.1 substances",
     "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",

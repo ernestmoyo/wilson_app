@@ -856,7 +856,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       WHERE ins.job_id = $1 AND f.status = 'non_compliant' AND (ca.id IS NULL OR ca.status <> 'verified')
       ORDER BY t.code <> 'wks17-general', t.code, cs.ordinal, ci.ordinal`, [jobId]);
     return r.rows.map((x) => {
-      const sheet = x.code.endsWith('-general') ? 'General' : 'Class sheet';
+      const sheet = x.code.endsWith('-general') ? 'General' : x.code === 'site-plan' ? 'Site plan' : 'Class sheet';
       const reg = regulationForClass(x, x.class_key);
       const why = x.failure_reason || x.comment || 'not met';
       return `${sheet} ${x.s}.${x.i}${reg ? ` (reg ${reg})` : ''}: ${why}`;
@@ -1617,7 +1617,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       ...path.slice(0, Math.max(0, Math.min(stop, 2)) + 1).map((st) => ev('job.transition', { jobId: created.jobId, toStage: st, reason: 'imported from workbook' })),
       ev('inspection.open', { jobId: created.jobId, hsLocationId: created.hsLocationId,
         inspectedAt: b.inspection?.inspectedAt, equipmentUsed: b.inspection?.equipmentUsed ?? 'iPad, tape measure',
-        templateCodes: templatesForClass(classKey) }),
+        // A past workbook has its site plan answers in general §8: it keeps
+        // the sheets it was filled in on, not the site plan tab (17 Nov 2026).
+        templateCodes: templatesForClass(classKey).filter((c) => c !== 'site-plan') }),
     ];
     const ctx = { deviceId: 'import', userId: req.ctx.userId, role: req.ctx.role };
     const first = await db.withTx((tx) => applyEvents(tx, ctx, events));
