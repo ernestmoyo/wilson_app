@@ -1,0 +1,553 @@
+{
+  "code": "scs-process-containers",
+  "title": "Stationary Container System — Process Container",
+  "psReference": "Health and Safety at Work (Hazardous Substances) Regulations 2017, regulation 17.90(2)(b)",
+  "classScope": [],
+  "revision": 1,
+  "effectiveFrom": null,
+  "supersededBy": null,
+  "status": "draft",
+  "source": {
+    "workbook": "Checksheet Stationary Container Systems T025 - SAT 201.xlsx",
+    "path": "docs/20261117/Checksheet Stationary Container Systems T025 - SAT 201.xlsx",
+    "sheet": "AG Stationary Container T025",
+    "cells": "A1, G1, A2:A12, A13:F16 and A17:E23 (labels only), A24, E24, A25 (label only), A27:F27, A29:B48, E29, E32, E48, A49, A50, A55:B58, E56, F60, A61:B61, A64",
+    "extractedAt": "2026-11-17T00:00:00.000Z",
+    "extractorVersion": "hand-1",
+    "design": "docs/20261117/CHANGE_GRAPH.md decision B10 (and B4: site plans are site-plan section 3 on SCS jobs); findings F4-F9; Tatenda 17 Nov: Q6 process containers now, Q7 one container per job",
+    "corrections": [
+      {
+        "where": "A1",
+        "from": "Check sheet: Above Ground Stationary Container System intended to be used to contain a class  6 or 8 hazardous substances \nConditions: Process container design, construction, installation, process and pipework",
+        "to": "sheet.title \"Check sheet: Above Ground Stationary Container System intended to be used to contain a class 6 or 8 hazardous substances\"; sheet.banner \"Conditions: Process container design, construction, installation, process and pipework\"",
+        "reason": "one merged cell split into title and banner; double space collapsed"
+      },
+      {
+        "where": "F27",
+        "from": "Compliance Certifier Commments",
+        "to": "Compliance Certifier Comments",
+        "reason": "spelling (F9)"
+      },
+      {
+        "where": "A36 (parsed refs only)",
+        "from": "17.4 (b)",
+        "to": "17.4(1)(b)",
+        "reason": "typo (F9): pressures are r 17.4(1)(b); regulationRaw keeps the cell verbatim"
+      },
+      {
+        "where": "A43 (parsed refs only)",
+        "from": "17.91c",
+        "to": "17.91(2)(c)",
+        "reason": "typo (F9); regulationRaw keeps the cell verbatim"
+      },
+      {
+        "where": "A43 (parsed refs only)",
+        "from": "7.99 (4)",
+        "to": "17.99(4)",
+        "reason": "typo (F9): the action (B43) cites Reg. 17.99 (4)"
+      },
+      {
+        "where": "A43 (parsed refs only)",
+        "from": null,
+        "to": "17.100(1)",
+        "reason": "the action (B43) cites Regulation 17.100 for the 110% capacity check; the Reg cell omits it"
+      },
+      {
+        "where": "A45 (parsed refs only)",
+        "from": "17.72c",
+        "to": "17.72(3)(c)",
+        "reason": "typo (F9): process pipelines designed, constructed and installed (ASME B31.3:2016)"
+      },
+      {
+        "where": "A46 (parsed refs only)",
+        "from": "17.72d",
+        "to": "17.72(3)(d)",
+        "reason": "typo (F9): process pipelines operated, inspected, tested and maintained"
+      },
+      {
+        "where": "A48 (parsed refs only)",
+        "from": null,
+        "to": "17.75",
+        "reason": "the action (B48) is \"the requirements for valves in regulation 17.75\""
+      },
+      {
+        "where": "A29 (parsed refs) and section 1 item 1 records",
+        "from": "17.90",
+        "to": "17.90(2)(b), with sub-paragraphs (i)-(iii) listed in records",
+        "reason": "the process-container types are r 17.90(2)(b). F7: the example answer (F29, instance, not imported) certified a 10,000 L liquid under 17.90(2)(b)(ii), which is a hazardous gas over 250 L; a hazardous liquid over 1,000 L is 17.90(2)(b)(iii)"
+      },
+      {
+        "where": "B29:B48, A29:A48 (regulationRaw), A50, E56, F60",
+        "from": "Excel line breaks, tabs, list spacing and runs of spaces",
+        "to": "single spaces",
+        "reason": "whitespace collapsed, as in the location templates; wording unchanged"
+      },
+      {
+        "where": "A49",
+        "from": "All non compliance are in red",
+        "to": "NB: Non compliances are in red",
+        "reason": "grammar; same note as the location templates"
+      },
+      {
+        "where": "E29, E32, E48 (SWI Requirements)",
+        "from": "column E",
+        "to": "item records",
+        "reason": "B10: the SWI Requirements text goes into the item records"
+      },
+      {
+        "where": "A61:B61 (Other References)",
+        "from": "https://www.worksafe.govt.nz/laws-and-regulations/safe-work-instruments/hazardous-substances/markings-for-pipework-connected-to-above-ground-stationary-tanks-swi-17/",
+        "to": "section 3 item 3 guidanceUrl",
+        "reason": "the only other reference is SWI 17, the safe work instrument r 17.78(2)(b) points to"
+      },
+      {
+        "where": "sections 1-3",
+        "from": null,
+        "to": "1 Process container (rows 29-41); 2 Secondary containment (A42, row 43); 3 System’s pipework (A44, rows 45-48)",
+        "reason": "rows 29-41 carry no section row in the source; sections 2-3 use the source headings. Items numbered by position: the source has no item numbers"
+      },
+      {
+        "where": "evidenceRequired",
+        "from": null,
+        "to": "true for rows 29, 30, 32, 33, 34, 36, 38, 40, 43, 48",
+        "reason": "the rows where the example used the Evidence Portfolio column (G) or the SWI column says \"Photos\" (E29); the evidence itself is instance data and was not imported"
+      },
+      {
+        "where": "A13:F23, A25 (identity rows)",
+        "from": "labels in the sheet grid",
+        "to": "sheet.subjectBlock labels",
+        "reason": "B10: identity rows become subject fields, not assessed items. \"Other Tank identifier\" (E14) as \"Container ID / Name\"; \"Tank type\" (A14) as \"Container Type\"; \"Hazardous substance and Class Contained\" (A15) split into substance, HSR approval number(s) (C15) and class(es) (D15); A18:E20 prefixed \"Designer\"; \"Fabricator details\" / \"Name\" (B21, D21) as \"Fabricator Name\"; \"TNK number\" (B22) as \"TNK Number (pre-2006 tanks)\"; \"Other Certificates\" (A23) as \"Other Certificates Held\". Added (no source label; the candidate certificate details of Q9 and CHANGE_GRAPH C1): \"Capacity (water capacity, L)\", \"Design Code / Standard\", \"Year of Manufacture\""
+      }
+    ],
+    "notImported": [
+      "All instance data (F4: T025 is a mock, not a record): C2:C12, B14:F16, B17:E23 values, B25, C29:H48 (comments, in-cell pictures G30/G32/G34/G36/G40/G48, threaded comments F30/F32/F35/F48, H45 mock note), A52:A53 Decision (refers to the 50 % Sodium Hydroxide report), signatures",
+      "A42 and A44 are section headings, not items",
+      "E24 Reference SWI (Validity Periods SWI 2018): no item uses it (F5); kept in sheet.reference only",
+      "The \"SCC Site Plans\" tab: covered by site-plan section 3 (r 17.80(1)(a)-(h)), reused on SCS jobs (B4)"
+    ],
+    "openQuestions": [
+      {
+        "question": "F6",
+        "text": "Section 1 items 8-9 (rows 36-37) cite 17.91(2)(b)(iv),(v) (pressure / emergency pressure management), section 3 item 3 (row 47) cites 17.78(2)(b) and section 3 item 4 (row 48) cites 17.75: all four are stationary-TANK provisions (17.91(2)(b) applies \"if the system includes a stationary tank\"; 17.78 and 17.75 apply to above ground stationary tanks). Do they apply to a process container, or only where the system also includes a stationary tank?",
+        "defaultApplied": "kept as Tatenda wrote them (regulationRaw verbatim); confirm with Bryan. Where the system has no stationary tank, answer N/A with that reason"
+      },
+      {
+        "question": "F6 (secondary containment)",
+        "text": "Section 2 item 1 (row 43) cites 17.91(2)(c), which is for a stationary tank with integral secondary containment. For a process container the secondary containment duty is 17.99/17.100 (subpart 18). Keep 17.91(2)(c)?",
+        "defaultApplied": "kept; confirm with Bryan"
+      },
+      {
+        "question": "Q5",
+        "text": "Add the pre-2006 checks (WorkSafe compliance plan, the pre-2006 SWI pathway, the Schedule 1 cl 41-50 certificate gate) from Part B (15 items) of the 20 Oct draft, wilson_process_containers/packages/checksheets/data/scs-process-containers.source.json?",
+        "defaultApplied": "not merged (B10); this sheet carries only the TNK identity field for pre-2006 (F5). Tatenda will compare once settled"
+      },
+      {
+        "question": "Q9",
+        "text": "Stationary container outcome: grant or refuse only (no conditional certificate), and which details the certificate shows (container ID, capacity, substances, design code, year)?",
+        "defaultApplied": "sheet.certificate is null until Bryan answers; the subject block carries the candidate fields"
+      },
+      {
+        "question": "kind",
+        "text": "sheet.kind is \"container\", a new kind: the TypeScript union in generate.mjs is location | handler | cylinder, and the server and app know only those three.",
+        "defaultApplied": "add \"container\" to the union, the New Job dialog and the subject editor when the SCS set is wired (CHANGE_GRAPH C1, phase SCS)"
+      }
+    ],
+    "answered": [
+      {
+        "question": "Q6",
+        "answer": "process containers now",
+        "effect": "this template is for process containers only; existing tanks and dispensers get their own sheets later"
+      },
+      {
+        "question": "Q7",
+        "answer": "one container per job",
+        "effect": "the container identity is in the subject block (one per job), not a unit block"
+      }
+    ],
+    "revisionNote": "Rev 1 draft (17 Nov 2026): Bryan’s T025 layer of Tatenda’s SAT 201 sheet (5 Nov): 18 assessed items in 3 sections (13, 1, 4); PCBU and container identity as the subject block. Kept in drafts/ until the SCS set is wired.",
+    "note": "Template only: no client values, comments, pictures, signatures or decision text were extracted."
+  },
+  "sheet": {
+    "kind": "container",
+    "title": "Check sheet: Above Ground Stationary Container System intended to be used to contain a class 6 or 8 hazardous substances",
+    "evidenceColumnLabel": "Evidence Portfolio",
+    "banner": "Conditions: Process container design, construction, installation, process and pipework",
+    "columnHeaders": [
+      "Reg",
+      "Regulatory Requirement",
+      "SWI Requirements",
+      "Compliance Certifier Comments"
+    ],
+    "subjectBlockTitle": "Details of PCBU and Stationary Container System",
+    "subjectBlock": [
+      {
+        "label": "Legal Entity Name"
+      },
+      {
+        "label": "Trading as Name"
+      },
+      {
+        "label": "Site / Location Address"
+      },
+      {
+        "label": "Postal Address"
+      },
+      {
+        "label": "Business Phone Number"
+      },
+      {
+        "label": "Business Email Address"
+      },
+      {
+        "label": "Business Website"
+      },
+      {
+        "label": "NZBN"
+      },
+      {
+        "label": "Description of Business Type / Industry"
+      },
+      {
+        "label": "Manager Name"
+      },
+      {
+        "label": "Direct Dial Number and/or Mobile Number"
+      },
+      {
+        "label": "Container Type",
+        "options": [
+          "Process container"
+        ]
+      },
+      {
+        "label": "Container ID / Name"
+      },
+      {
+        "label": "Serial Number"
+      },
+      {
+        "label": "Hazardous Substance(s) Contained"
+      },
+      {
+        "label": "HSR Approval Number(s)"
+      },
+      {
+        "label": "Class(es)"
+      },
+      {
+        "label": "Capacity (water capacity, L)"
+      },
+      {
+        "label": "Roof Type"
+      },
+      {
+        "label": "Design Code / Standard"
+      },
+      {
+        "label": "Year of Manufacture"
+      },
+      {
+        "label": "Designer"
+      },
+      {
+        "label": "Designer Company"
+      },
+      {
+        "label": "Designer Address"
+      },
+      {
+        "label": "Designer Qualifications (CPEng No)"
+      },
+      {
+        "label": "Designer Relevant Experience"
+      },
+      {
+        "label": "Fabricator Name"
+      },
+      {
+        "label": "TNK Number (pre-2006 tanks)"
+      },
+      {
+        "label": "Other Certificates Held"
+      },
+      {
+        "label": "System Description"
+      }
+    ],
+    "unitBlockTitle": null,
+    "unitBlock": null,
+    "note": "NB: Non compliances are in red",
+    "declaration": "I verify that I have examined the evidence and conducted the compliance audit as per Regulation 17.91 of the Health and Safety at Work (Hazardous Substances) Regulations 2017. All photographs in the report were personally taken by me at the specified site on the date of the report, unless stated otherwise within the report (IPS Clause 21(4)).Please note that this audit utilized an iPad and tape measure, with appropriate personal protective equipment worn on-site (IPS Clause 21(1)(d)).The issuance of a compliance certificate has been validated through inquiry, inspection, assessment, or examination, as detailed in this report (IPS Clause 21(1)(e)). In accordance with r.6.22(2) and IPS Clause 23(1), I affirm that I have assessed and found no conflict of interest or reasonably foreseeable conflict of interest in performing my duties as a compliance certifier/proxy. Site Assessor confirmation (Digital signature) IPS Clause 21(5)",
+    "documentControl": {
+      "Owner": "BW",
+      "Revision": "1",
+      "Status": "Current",
+      "Date of last revision": "2026-10-28"
+    },
+    "scopeOfAuthorisation": {
+      "heading": "Scope of Authorisation",
+      "text": "Process Containers: Stationary container systems that include process containers [Regulation 17.91(2)(e), Health and Safety at Work (Hazardous Substances) Regulations 2017] Stationary tanks – Design, Construction and Installation The design, construction and installation of stationary tanks [Regulation 17.91(2)(b), Health and Safety at Work (Hazardous Substances) Regulations 2017] Scope: The authorisation for the installation of stationary tanks as per regulation 17.91(2)(b)(iii) is for: a) existing above ground tanks up to a maximum capacity of 60,000 L per tank used or intended to be used to contain a hazardous liquid. b) existing below ground tanks up to maximum capacity of 60,000 L per tank used or intended to be used to contain a hazardous liquid. The authorisation for stationary tanks does not include: The authorisation for stationary tanks does not include a design that is to be certified as per regulation 17.91(2)(b)(i) [Health and Safety at Work (Hazardous Substances) Regulations 2017]. The authorisation for stationary tanks does not include the construction of a tank that is to be certified as per regulation 17.91(2)(b)(ii) [Health and Safety at Work (Hazardous Substances) Regulations 2017].",
+      "confirmation": "I can confirm that I have checked that the certification process has been carried within my scope of authorisation. Site Assessor confirmation (Digital signature) IPS Clause 21(5)"
+    },
+    "reference": "HSW (HS) Regulations of 2017; Health and Safety at Work (Hazardous Substances—Validity Periods of Compliance Certificates for Stationary Container Systems) Safe Work Instrument 2018",
+    "footer": "Section 1/1",
+    "authorisation": "scs-process-containers",
+    "certificate": null
+  },
+  "sections": [
+    {
+      "ordinal": 1,
+      "number": "1",
+      "title": "Process container",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "1",
+          "regulationRefs": [
+            "17.90(2)(b)"
+          ],
+          "regulationRaw": "17.90",
+          "guidanceUrl": null,
+          "action": "Does the stationary Container System require certification in accordance with r.17.90? (State type of system and associated equipment if any)",
+          "records": "Photos. State the type under r 17.90(2)(b): (i) a below ground process container that contains or is to contain any hazardous substance; (ii) a process container that contains or is to contain a hazardous gas and has a water capacity greater than 250 L; (iii) a process container that contains or is to contain a hazardous liquid and has a water capacity greater than 1 000 L.",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "2",
+          "regulationRefs": [
+            "17.91(2)(a)(i)"
+          ],
+          "regulationRaw": "17.91 (2)(a)(i)",
+          "guidanceUrl": null,
+          "action": "Suitable for service with a hazardous substance specified in the certificate, without leakage of the substance, for all reasonably foreseeable operating pressures, temperatures, stresses, and loadings; and",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "3",
+          "regulationRefs": [
+            "17.91(2)(a)(ii)",
+            "17.4(2)(b)"
+          ],
+          "regulationRaw": "17.91 (2)(a)(ii), 17.4(2)(b)",
+          "guidanceUrl": null,
+          "action": "Constructed of materials that are compatible with any hazardous substance that the system is likely to contain; Any materials used in the construction, maintenance, or repair of the stationary container system do not react with the hazardous substance in or on the stationary container system, or interact to significantly affect or weaken the stationary container system so that the requirements of this Part cannot be complied with.",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 4,
+          "number": "4",
+          "regulationRefs": [
+            "17.4(1)(a)",
+            "17.4(2)(a)(iii)",
+            "17.91(2)(a)(i)"
+          ],
+          "regulationRaw": "17.4 (1)(a) 17.4 (2)(a)(iii)17.91(2)(a)(i)",
+          "guidanceUrl": null,
+          "action": "Operating temperatures In any other case, able to contain the hazardous substance in the temperature range from –10ºC to 50ºC",
+          "records": "Standard of construction, temperature controls (alarming, risk assessment)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "5",
+          "regulationRefs": [
+            "17.4(1)(b)",
+            "17.91(2)(a)(i)"
+          ],
+          "regulationRaw": "17.4 (1)(b), 17.91(2)(a)(i)",
+          "guidanceUrl": null,
+          "action": "pressures; and",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 6,
+          "number": "6",
+          "regulationRefs": [
+            "17.4(1)(c)",
+            "17.91(2)(a)(i)"
+          ],
+          "regulationRaw": "17.4 (1)( c), 17.91(2)(a)(i)",
+          "guidanceUrl": null,
+          "action": "stresses and loadings (including seismic and wind stresses and loadings);",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 7,
+          "number": "7",
+          "regulationRefs": [
+            "17.4(1)(d)",
+            "17.4(2)(a)(ii)"
+          ],
+          "regulationRaw": "17.4 (1)(d), 17.4 (2)(a)(ii)",
+          "guidanceUrl": null,
+          "action": "Environmental conditions. If a hazardous substance to be contained in the stationary container system is subject to requirements relating to environmental conditions or the temperature range in which it must be contained (or both), able to contain the hazardous substance in those environmental conditions or that temperature range (or both);",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 8,
+          "number": "8",
+          "regulationRefs": [
+            "17.91(2)(b)(iv)",
+            "17.4(1)(b)"
+          ],
+          "regulationRaw": "17.91 (2)(b) (iv). 17.4 (b)",
+          "guidanceUrl": null,
+          "action": "pressure management:",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 9,
+          "number": "9",
+          "regulationRefs": [
+            "17.91(2)(b)(v)"
+          ],
+          "regulationRaw": "17.91 (2)(b) (v)",
+          "guidanceUrl": null,
+          "action": "emergency pressure management:",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 10,
+          "number": "10",
+          "regulationRefs": [
+            "17.44",
+            "17.91(2)(e)"
+          ],
+          "regulationRaw": "17.44,17.91 (2) (e)",
+          "guidanceUrl": null,
+          "action": "Liquid level indicators for process containers or equipment (1) A relevant PCBU must ensure that a liquid level indicator that is part of a process container or any associated equipment is designed, constructed, and installed to resist heat and impact to which the liquid level indicator may be subjected in any reasonably foreseeable operating condition. (2) If the liquid level indicator is a sight glass, the PCBU must ensure that,— (a) if the process container is in a secondary containment system, the sight glass is located within that system; or (b) otherwise, the sight glass is installed so that it can be isolated from the process container.",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 11,
+          "number": "11",
+          "regulationRefs": [
+            "17.45",
+            "17.91(2)(e)"
+          ],
+          "regulationRaw": "17.45, 17.91 (2) (e)",
+          "guidanceUrl": null,
+          "action": "Filling open process container (1) A relevant PCBU must ensure that an open process container is not filled with a hazardous substance to a level less than 150 mm from the top of the container.",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 12,
+          "number": "12",
+          "regulationRefs": [
+            "2.4"
+          ],
+          "regulationRaw": "2.4",
+          "guidanceUrl": null,
+          "action": "Alternative labelling for stationary tanks, process containers, and transportable containers (1) A PCBU with management or control of a workplace must ensure that there is, on or near a stationary tank or a process container with a hazardous substance inside it, a label that includes— (a) the product name or chemical name; and (b) a hazard pictogram and hazard statement consistent with the correct classification of the substance; and (c) if the substance is an explosive substance, a flammable substance, an oxidising substance, or an organic peroxide, a description of (as the case requires)— (i) the steps to be taken to prevent an unintended explosion; or (ii) the steps to be taken to prevent an unintended ignition; or (iii) the steps to be taken to prevent an unintended combustion, acceleration of a fire, or thermal decomposition.",
+          "records": "",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 13,
+          "number": "13",
+          "regulationRefs": [
+            "17.46",
+            "17.91(2)(e)"
+          ],
+          "regulationRaw": "17.46. 17.91 (2) (e)",
+          "guidanceUrl": null,
+          "action": "Overflow provision (1) This regulation applies to an open process container— (a) in which the area of the hazardous substance exposed to the air is more than 1 m²; or (b) that has a capacity more than 750 L. (2) A relevant PCBU must ensure that an open process container has an overflow provision that discharges overflow into a safe location",
+          "records": "",
+          "evidenceRequired": false
+        }
+      ]
+    },
+    {
+      "ordinal": 2,
+      "number": "2",
+      "title": "Secondary containment",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "1",
+          "regulationRefs": [
+            "17.91(2)(c)",
+            "17.99(1)(b)",
+            "17.100(1)",
+            "17.99(4)"
+          ],
+          "regulationRaw": "17.91c, 17.99 (1) b , 7.99 (4)",
+          "guidanceUrl": null,
+          "action": "Secondary Containment Pooling substances in an aggregate quantity greater than the relevant quantities specified in Schedule 16 of this regulation are likely to be present. Mandatory: Reg. 17.99 (1) b Evidence of pooling substance volume determination Regulation 17.100 Check that the capacity of the secondary containment system for the stationary container system is at least 110% Reg. 17.99 (4) Bund : c.Prevent people from being directly exposed to the hazardous substance d. Prevent the substances retained by the stationary container system from being contaminated by incompatible substances and materials",
+          "records": "",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 3,
+      "number": "3",
+      "title": "System’s pipework",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "1",
+          "regulationRefs": [
+            "17.91(2)(i)(i)",
+            "17.72(3)(c)"
+          ],
+          "regulationRaw": "17.91(2)(i)(i), 17.72c",
+          "guidanceUrl": null,
+          "action": "Design, construction, and installation; and",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 2,
+          "number": "2",
+          "regulationRefs": [
+            "17.91(2)(i)(ii)",
+            "17.72(3)(d)",
+            "17.87"
+          ],
+          "regulationRaw": "17.91(2)(i)(ii), 17.72d, 17.87",
+          "guidanceUrl": null,
+          "action": "Operation, inspection, testing, and maintenance;",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 3,
+          "number": "3",
+          "regulationRefs": [
+            "17.78(2)(b)"
+          ],
+          "regulationRaw": "17.78(2)(b)",
+          "guidanceUrl": "https://www.worksafe.govt.nz/laws-and-regulations/safe-work-instruments/hazardous-substances/markings-for-pipework-connected-to-above-ground-stationary-tanks-swi-17/",
+          "action": "Markings for pipework connected to above ground stationary tank in stationary container system",
+          "records": "",
+          "evidenceRequired": false
+        },
+        {
+          "ordinal": 4,
+          "number": "4",
+          "regulationRefs": [
+            "17.91(2)(j)",
+            "17.75"
+          ],
+          "regulationRaw": "17.91(2)(j)",
+          "guidanceUrl": null,
+          "action": "The requirements for valves in regulation 17.75 are complied with;",
+          "records": "Number of nozzles, emergency cut off valve in the pipework (automated or accessible)",
+          "evidenceRequired": true
+        }
+      ]
+    }
+  ]
+}

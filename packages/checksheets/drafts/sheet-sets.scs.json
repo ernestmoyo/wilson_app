@@ -1,0 +1,13 @@
+{
+  "note": "DRAFT, not wired (docs/20261117/CHANGE_GRAPH.md). Merge into data/sheet-sets.json only after Tatenda answers Q5 (pre-2006 Part B) and Q9 (outcome / conditional certificate), and after the app knows kind 'container'. One container per job; every job peer reviewed (Tatenda, 17 Nov 2026). Process containers only for now; existing tanks and dispensers get their own sheets later.",
+  "set": {
+    "key": "scs_process_containers",
+    "kind": "container",
+    "name": "Stationary container system: process container",
+    "detail": "One process container per job (r 17.90(2)(b)); each container has its own check sheet and certificate",
+    "templates": ["scs-process-containers", "site-plan"],
+    "omit": [{ "template": "site-plan", "ordinals": [2] }],
+    "authorisation": "scs-process-containers",
+    "peerReview": "always"
+  }
+}
