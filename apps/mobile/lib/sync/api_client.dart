@@ -184,24 +184,28 @@ class ApiClient {
   }
 
   /// GET /api/evidence/:key/link — where to open a stored file. A presigned
-  /// storage URL as is; the server's own route with the token attached.
+  /// storage URL as is; the server's own route as a plain document address.
   Future<Uri> evidenceLink(String storageKey) async {
     final key = storageKey.replaceFirst(RegExp(r'^evidence/'), '');
     final j = (await getJson('/api/evidence/$key/link')) as Map<String, dynamic>;
     final url = j['url'] as String;
-    return url.startsWith('/') ? authedUri(url) : Uri.parse(url);
+    return url.startsWith('/') ? documentUri(url) : Uri.parse(url);
   }
 
   /// Absolute URL for a server path, for things the browser opens itself
   /// (the rendered certificate).
   Uri uri(String path) => _u(path);
 
-  /// The same, carrying the token as ?token= for a page the browser opens
-  /// on its own (no header possible).
-  Uri authedUri(String path) {
+  /// A document the browser opens in a tab (check sheet PDF, ZIP, reports,
+  /// evidence). The address carries no token: a tab sends no header, so the
+  /// server opens documents by the HttpOnly cookie set at sign-in. A token in
+  /// the address showed in a screenshot shared on WhatsApp (17 Nov 2026).
+  /// [ticket], from the job, opens it where the cookie does not reach (an
+  /// iPad home-screen app): that one job's documents, two hours, never the session.
+  Uri documentUri(String path, {String? ticket}) {
     final base = _u(path);
-    if (token == null) return base;
-    return base.replace(queryParameters: {...base.queryParameters, 'token': token!});
+    if (ticket == null || ticket.isEmpty) return base;
+    return base.replace(queryParameters: {...base.queryParameters, 't': ticket});
   }
 
   /// POST /api/auth/login — email + passcode → session. Sets [token].

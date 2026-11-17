@@ -217,10 +217,10 @@ await step('an unknown job is a 404 for both exports', async () => {
 
 const zipBody = (res, cb) => { const c = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); };
 
-await step('a viewer can download the checksheet and the bundle (?token= for the browser too)', async () => {
+await step('a viewer can download the checksheet and the bundle (the document cookie for the browser too)', async () => {
   const a = await api.get(`/api/jobs/${jobId}/checksheet.pdf`).set(viewer.h);
   expect(a.status === 200, `viewer pdf: ${a.status}`);
-  const b = await api.get(`/api/jobs/${jobId}/bundle.zip?token=${viewer.token}`).buffer(true).parse(zipBody);
+  const b = await api.get(`/api/jobs/${jobId}/bundle.zip`).set("cookie", `assure_doc=${viewer.token}`).buffer(true).parse(zipBody);
   expect(b.status === 200 && /application\/zip/.test(b.headers['content-type']), `viewer zip: ${b.status} ${b.headers['content-type']}`);
 });
 
@@ -230,7 +230,7 @@ await step('disk mode: the bundle streams back with the checksheet, report and e
   expect(new RegExp(`attachment; filename="Assure Safety - Job ${jobId} - Export Test Argenta Limited\\.zip"`).test(r.headers['content-disposition']), r.headers['content-disposition']);
   const files = unzipSync(new Uint8Array(r.body));
   const names = Object.keys(files).sort();
-  const want = ['01 Checksheet.pdf', '03 Non-compliance report.html', 'Appendix 6 - ERP rev 2.pdf', 'Item 7.1 - 1.jpg'];
+  const want = ['01 Checksheet.pdf', '03 Non-compliance report.html', '03 Non-compliance report.pdf', 'Appendix 6 - ERP rev 2.pdf', 'Item 7.1 - 1.jpg'];
   expect(JSON.stringify(names) === JSON.stringify(want), `entries: ${JSON.stringify(names)}`);
   expect(sha(Buffer.from(files['Item 7.1 - 1.jpg'])) === upPhoto.sha256, 'photo bytes changed');
   expect(sha(Buffer.from(files['Appendix 6 - ERP rev 2.pdf'])) === upPdf.sha256, 'PDF bytes changed');
@@ -269,7 +269,7 @@ await step('Blob / Spaces mode: the zip is stored under exports/ and a presigned
     expect(puts.length === 1 && new RegExp(`^exports/${jobId}-\\d{8}T\\d{6}Z\\.zip$`).test(puts[0].key), `key: ${puts[0]?.key}`);
     expect(r.body.url === `https://stub.example/${puts[0].key}?sig=x`, `url: ${r.body.url}`);
     expect(r.body.bytes === puts[0].buf.length && r.body.files.includes('01 Checksheet.pdf') && r.body.files.includes('Item 7.1 - 1.jpg'), JSON.stringify(r.body));
-    const g = await api.get(`/api/jobs/${jobId}/bundle.zip?token=${viewer.token}`);
+    const g = await api.get(`/api/jobs/${jobId}/bundle.zip`).set("cookie", `assure_doc=${viewer.token}`);
     expect(g.status === 302 && g.headers.location.startsWith('https://stub.example/exports/'), `browser route: ${g.status} ${g.headers.location}`);
   } finally { setExportStore(undefined); }
 });

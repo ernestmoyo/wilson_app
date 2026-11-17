@@ -112,11 +112,90 @@ export async function logout(db, token) {
     [tokenHash(token)]);
 }
 
-/** Bearer header first, then ?token= for pages the browser opens on its own. */
+/**
+ * The bearer header, and nothing else. A token in the address (?token=) was
+ * how the browser opened documents until 17 Nov 2026; it showed in a
+ * screenshot shared over WhatsApp, so it is no longer read.
+ */
 export function tokenFromRequest(req) {
   const h = req.header('authorization') ?? '';
   const m = h.match(/^Bearer\s+(\S+)$/i);
-  if (m) return m[1];
-  const q = req.query?.token;
-  return typeof q === 'string' && q ? q : null;
+  return m ? m[1] : null;
+}
+
+/**
+ * Documents the browser opens in a tab (no header there) are opened by a
+ * cookie instead: HttpOnly (no script reads it), SameSite=Strict (no other
+ * site sends it), Path=/api, and accepted only for GET on the document routes
+ * (isDocumentRequest). It holds the device's own token, so revoking the token
+ * closes the documents too.
+ */
+export const DOC_COOKIE = 'assure_doc';
+
+const DOCUMENT_PATH = /^\/api\/(?:jobs\/[1-9][0-9]{0,17}\/(?:checksheet\.pdf|non-compliance\.(?:html|pdf)|bundle\.zip|certificate\.html)|evidence\/[^/]+)$/;
+const JOB_DOCUMENT_PATH = /^\/api\/jobs\/([1-9][0-9]{0,17})\/(?:checksheet\.pdf|non-compliance\.(?:html|pdf)|bundle\.zip|certificate\.html)$/;
+const DOC_TICKET_TTL_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * A ticket for one job's documents (?t= on the address), for where the cookie
+ * does not reach: an iPad home-screen app keeps its cookies apart from
+ * Safari. Two hours, GET on that job's documents only, revoked with the
+ * session it came from (migration 018). A screenshot of the address shows
+ * this, never the session.
+ */
+export async function issueDocTicket(db, token, jobId) {
+  if (!token) return null;
+  const ticket = randomBytes(24).toString('hex');
+  await db.query(`DELETE FROM doc_ticket WHERE expires_at < now()`);
+  const r = await db.query(
+    `INSERT INTO doc_ticket (ticket_hash, token_hash, job_id, expires_at)
+     SELECT $1, token_hash, $3, $4 FROM auth_token
+     WHERE token_hash = $2 AND revoked_at IS NULL AND expires_at > now()
+     RETURNING ticket_hash`,
+    [tokenHash(ticket), tokenHash(token), jobId, new Date(Date.now() + DOC_TICKET_TTL_MS).toISOString()]);
+  return r.rows.length ? ticket : null;
+}
+
+/** The session behind a ticket, if the ticket is for this job's document at [path]. */
+export async function authenticateDocTicket(db, ticket, path) {
+  const m = JOB_DOCUMENT_PATH.exec(path ?? '');
+  if (!m || typeof ticket !== 'string' || !/^[0-9a-f]{48}$/.test(ticket)) return null;
+  const r = await db.query(
+    `SELECT t.user_id, t.device_id, u.role FROM doc_ticket d
+     JOIN auth_token t ON t.token_hash = d.token_hash
+     JOIN app_user u ON u.id = t.user_id
+     WHERE d.ticket_hash = $1 AND d.job_id = $2 AND d.expires_at > now()
+       AND t.revoked_at IS NULL AND t.expires_at > now() AND u.active`,
+    [tokenHash(ticket), m[1]]);
+  if (!r.rows.length) return null;
+  return { userId: Number(r.rows[0].user_id), deviceId: r.rows[0].device_id, role: r.rows[0].role };
+}
+
+export function isDocumentRequest(req) {
+  return req.method === 'GET' && DOCUMENT_PATH.test(req.path);
+}
+
+export function docCookieFromRequest(req) {
+  for (const part of String(req.header('cookie') ?? '').split(';')) {
+    const k = part.indexOf('=');
+    if (k > 0 && part.slice(0, k).trim() === DOC_COOKIE) {
+      const v = part.slice(k + 1).trim();
+      return /^[0-9a-f]{64}$/.test(v) ? v : null;
+    }
+  }
+  return null;
+}
+
+const secureRequest = (req) => req.secure || req.header('x-forwarded-proto') === 'https';
+
+export function setDocCookie(req, res, token) {
+  const attrs = [`${DOC_COOKIE}=${token}`, 'Path=/api', 'HttpOnly', 'SameSite=Strict', `Max-Age=${TOKEN_TTL_DAYS * 86400}`];
+  if (secureRequest(req)) attrs.push('Secure');
+  res.append('Set-Cookie', attrs.join('; '));
+}
+
+export function clearDocCookie(req, res) {
+  const attrs = [`${DOC_COOKIE}=`, 'Path=/api', 'HttpOnly', 'SameSite=Strict', 'Max-Age=0'];
+  if (secureRequest(req)) attrs.push('Secure');
+  res.append('Set-Cookie', attrs.join('; '));
 }

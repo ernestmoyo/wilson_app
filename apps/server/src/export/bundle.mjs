@@ -19,6 +19,7 @@ import { safeFileName } from './naming.mjs';
 export const CHECKSHEET_NAME = '01 Checksheet.pdf';
 export const CERTIFICATE_NAME = '02 Certificate.html';
 export const NON_COMPLIANCE_NAME = '03 Non-compliance report.html';
+export const NON_COMPLIANCE_PDF_NAME = '03 Non-compliance report.pdf';
 const LINK_TTL_MS = 60 * 60 * 1000;
 
 /**
@@ -27,17 +28,19 @@ const LINK_TTL_MS = 60 * 60 * 1000;
  * @param {Buffer} p.checksheetPdf
  * @param {string|null} p.certificateHtml
  * @param {string|null} p.nonComplianceHtml
+ * @param {Buffer|null} [p.nonCompliancePdf] the same report as a PDF (17 Nov 2026)
  * @param {{ name: string, buf: Buffer }[]} p.evidence
  * @param {string[]} [p.missing] evidence that could not be read, listed in a note
  * @returns {{ zip: Buffer, files: string[] }}
  */
-export function buildBundleZip({ checksheetPdf, certificateHtml, nonComplianceHtml, evidence = [], missing = [] }) {
+export function buildBundleZip({ checksheetPdf, certificateHtml, nonComplianceHtml, nonCompliancePdf = null, evidence = [], missing = [] }) {
   const entries = {};
   const mtime = new Date();
   // Photos and PDFs are already compressed; deflating them again only costs time.
   entries[CHECKSHEET_NAME] = [new Uint8Array(checksheetPdf), { level: 0, mtime }];
   if (certificateHtml) entries[CERTIFICATE_NAME] = [Buffer.from(certificateHtml, 'utf8'), { level: 6, mtime }];
   if (nonComplianceHtml) entries[NON_COMPLIANCE_NAME] = [Buffer.from(nonComplianceHtml, 'utf8'), { level: 6, mtime }];
+  if (nonCompliancePdf) entries[NON_COMPLIANCE_PDF_NAME] = [new Uint8Array(nonCompliancePdf), { level: 0, mtime }];
   for (const e of evidence) entries[e.name] = [new Uint8Array(e.buf), { level: 0, mtime }];
   if (missing.length) {
     entries['Missing evidence.txt'] = [Buffer.from(

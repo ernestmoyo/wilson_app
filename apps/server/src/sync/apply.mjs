@@ -17,6 +17,7 @@ import { canDecide, checkEventRole } from '../roles.mjs';
 import { excludedSections, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
+import { evidenceLabel } from '../export/naming.mjs';
 
 /**
  * An inspection is pinned to the template revisions it was opened against
@@ -213,14 +214,16 @@ const handlers = {
       }
       if (p.inspectionId == null) p.inspectionId = prior.inspection_id;
       if (p.appendixCategory === undefined) p.appendixCategory = prior.appendix_category;
+      // A replaced photo keeps its name, so it keeps its place in the PDF and the ZIP.
+      if (p.label === undefined) p.label = prior.label;
     }
     const r = await db.query(
       `INSERT INTO evidence
          (job_id, inspection_id, finding_id, kind, sha256, storage_key, mime, bytes,
           captured_by_name, captured_by_occupation, captured_at, captured_where,
           gps_lat, gps_lon, device_info, provenance, appendix_category, original_name,
-          supersedes_id, version, uploaded_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+          supersedes_id, version, uploaded_by, label)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
        RETURNING id`,
       [p.jobId, p.inspectionId ?? null, findingId,
        p.kind ?? 'photo', p.sha256, p.storageKey ?? p.sha256, p.mime, p.bytes,
@@ -231,9 +234,36 @@ const handlers = {
        // The name a document arrived with ("ERP rev 2.pdf"), so lists and the
        // export bundle can show it instead of a hash.
        textOrNull(p.originalName),
-       prior?.id ?? null, prior ? Number(prior.version) + 1 : 1, ctx.userId ?? null]
+       prior?.id ?? null, prior ? Number(prior.version) + 1 : 1, ctx.userId ?? null,
+       // "Bund wall north" (Tatenda, 17 Nov 2026): the name the file goes by.
+       evidenceLabel(p.label)]
     );
     return { evidenceId: r.rows[0].id, findingId, ...(prior ? { supersedesId: prior.id, version: Number(prior.version) + 1 } : {}) };
+  },
+
+  /**
+   * Name (or rename) a piece of evidence (Tatenda, 17 Nov 2026). Only the
+   * current version; once the certificate has issued, the names in the check
+   * sheet PDF and the ZIP that went out are fixed. The old and new names are
+   * the result, so the audit trail shows the rename.
+   */
+  async 'evidence.label'(db, p, ctx) {
+    if (p.evidenceId == null) throw reject('evidenceId is required');
+    const cur = await db.query(
+      `SELECT e.id, e.job_id, e.label, EXISTS (SELECT 1 FROM evidence n WHERE n.supersedes_id = e.id) AS replaced,
+              EXISTS (SELECT 1 FROM certificate c WHERE c.job_id = e.job_id) AS issued
+       FROM evidence e WHERE e.id = $1`, [p.evidenceId]);
+    if (!cur.rows.length) throw reject(`evidence ${p.evidenceId} not found`);
+    const e = cur.rows[0];
+    if (p.jobId != null && Number(e.job_id) !== Number(p.jobId)) throw reject(`evidence ${p.evidenceId} is not part of job ${p.jobId}`);
+    if (e.replaced) throw reject(`evidence ${p.evidenceId} has been replaced by a later version: name the current version`);
+    if (e.issued) throw reject('the certificate for this job has issued: evidence names stay as they were sent');
+    const to = evidenceLabel(p.label);
+    // Something typed that leaves nothing a file name can carry is refused,
+    // never taken as "clear the name".
+    if (to == null && String(p.label ?? '').trim() !== '') throw reject('the name has no letters or numbers a file name can carry (A-Z, 0-9)');
+    await db.query(`UPDATE evidence SET label = $2 WHERE id = $1`, [p.evidenceId, to]);
+    return { evidenceId: e.id, jobId: e.job_id, from: e.label ?? null, to };
   },
 
   /**
@@ -580,7 +610,7 @@ async function priorVersion(db, p) {
     throw reject('supersedesId must be a positive integer');
   }
   const r = await db.query(
-    `SELECT e.id, e.job_id, e.inspection_id, e.finding_id, e.version, e.appendix_category,
+    `SELECT e.id, e.job_id, e.inspection_id, e.finding_id, e.version, e.appendix_category, e.label,
             EXISTS (SELECT 1 FROM evidence n WHERE n.supersedes_id = e.id) AS replaced
      FROM evidence e WHERE e.id = $1`, [id]);
   if (!r.rows.length) throw reject(`evidence ${id} not found: nothing to replace`);

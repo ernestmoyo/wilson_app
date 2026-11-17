@@ -26,6 +26,9 @@ void main() {
   late SyncService sync;
   final pdf = Uint8List.fromList([...'%PDF-1.4\n'.codeUnits, ...List.filled(4000, 0x41), ...'\n%%EOF\n'.codeUnits]);
   final pdfSha = sha256.convert(pdf).toString();
+  // Over the 4 MB a server upload carries on Vercel: this one goes straight to storage.
+  final bigPdf = Uint8List.fromList([...'%PDF-1.4\n'.codeUnits, ...List.filled(serverUploadMaxBytes, 0x42), ...'\n%%EOF\n'.codeUnits]);
+  final bigSha = sha256.convert(bigPdf).toString();
 
   setUp(() {
     server = FakeServer();
@@ -88,21 +91,24 @@ void main() {
     expect(find.text('Attach PDF'), findsOneWidget);
   });
 
-  testWidgets('a PDF goes upload-url → POST to the server → attached as a document with its name', (t) async {
+  testWidgets('a PDF up to 4 MB goes straight to the server upload, like a photo, attached with its name', (t) async {
     await pump(t, pick: PickedDocument('ERP rev 2.pdf', pdf));
     await t.tap(find.text('Attach PDF'));
     await t.pumpAndSettle();
     expect(find.text('ERP rev 2.pdf'), findsOneWidget);
     // A document needs no "where the photograph was taken".
-    await t.enterText(find.byType(TextField), '');
+    await t.enterText(find.byKey(const ValueKey('evidence-place')), '');
+    await t.enterText(find.byKey(const ValueKey('evidence-label')), 'Emergency response plan');
     await t.pumpAndSettle();
     await t.tap(find.text('Attach as record'));
     await t.pumpAndSettle();
 
-    expect(server.requests, containsAllInOrder(['POST /api/evidence/upload-url', 'POST /api/evidence/upload', 'POST /api/sync']));
+    expect(server.requests, containsAllInOrder(['POST /api/evidence/upload', 'POST /api/sync']));
+    expect(server.requests, isNot(contains('POST /api/evidence/upload-url')));
     expect(server.stored['$pdfSha.pdf'], pdf);
     final p = attachEvent();
     expect(p['kind'], 'document');
+    expect(p['label'], 'Emergency response plan');
     expect(p['originalName'], 'ERP rev 2.pdf');
     expect(p['sha256'], pdfSha);
     expect(p['storageKey'], '$pdfSha.pdf');
@@ -112,26 +118,37 @@ void main() {
     expect(find.text('open capture'), findsOneWidget, reason: 'the screen closes once attached');
   });
 
-  testWidgets('direct mode: PUT straight to storage without our token, then confirm', (t) async {
+  testWidgets('with object storage a small PDF still goes through the server (the route photos prove on live)', (t) async {
     server.evidenceMode = 'direct';
-    await pump(t, pick: PickedDocument('Big site plan.pdf', pdf));
+    await pump(t, pick: PickedDocument('Site plan.pdf', pdf));
+    await t.tap(find.text('Attach PDF'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Attach as record'));
+    await t.pumpAndSettle();
+    expect(server.requests, containsAllInOrder(['POST /api/evidence/upload', 'POST /api/sync']));
+    expect(server.requests.where((r) => r.startsWith('PUT ') || r == 'POST /api/evidence/upload-url'), isEmpty);
+  });
+
+  testWidgets('direct mode, over 4 MB: PUT straight to storage without our token, then confirm', (t) async {
+    server.evidenceMode = 'direct';
+    await pump(t, pick: PickedDocument('Big site plan.pdf', bigPdf));
     await t.tap(find.text('Attach PDF'));
     await t.pumpAndSettle();
     await t.tap(find.text('Attach as record'));
     await t.pumpAndSettle();
 
-    expect(server.requests, containsAllInOrder(['POST /api/evidence/upload-url', 'PUT /evidence/$pdfSha.pdf', 'POST /api/evidence/confirm', 'POST /api/sync']));
+    expect(server.requests, containsAllInOrder(['POST /api/evidence/upload-url', 'PUT /evidence/$bigSha.pdf', 'POST /api/evidence/confirm', 'POST /api/sync']));
     expect(server.requests, isNot(contains('POST /api/evidence/upload')));
     expect(server.storagePutHeaders.single['x-content-type'], 'application/pdf');
     expect(server.storagePutHeaders.single.containsKey('authorization'), isFalse);
-    expect(attachEvent()['storageKey'], 'evidence/$pdfSha.pdf');
+    expect(attachEvent()['storageKey'], 'evidence/$bigSha.pdf');
     expect(attachEvent()['originalName'], 'Big site plan.pdf');
   });
 
-  testWidgets('already stored: no PUT at all, the server re-hashes what is there, then attach', (t) async {
+  testWidgets('already stored (over 4 MB): no PUT at all, the server re-hashes what is there, then attach', (t) async {
     server.evidenceMode = 'direct';
-    server.stored['$pdfSha.pdf'] = pdf;
-    await pump(t, pick: PickedDocument('Site plan.pdf', pdf));
+    server.stored['$bigSha.pdf'] = bigPdf;
+    await pump(t, pick: PickedDocument('Site plan.pdf', bigPdf));
     await t.tap(find.text('Attach PDF'));
     await t.pumpAndSettle();
     await t.tap(find.text('Attach as record'));
@@ -139,7 +156,7 @@ void main() {
 
     expect(server.requests, containsAllInOrder(['POST /api/evidence/upload-url', 'POST /api/evidence/confirm', 'POST /api/sync']));
     expect(server.requests.where((r) => r.startsWith('PUT ')), isEmpty);
-    expect(attachEvent()['storageKey'], 'evidence/$pdfSha.pdf');
+    expect(attachEvent()['storageKey'], 'evidence/$bigSha.pdf');
   });
 
   testWidgets('over 50 MB is refused on the device, before any upload', (t) async {
@@ -168,7 +185,26 @@ void main() {
     await t.pumpAndSettle();
     expect(server.requests, contains('GET /api/evidence/$pdfSha.pdf/link'));
     expect(opened.single.path, '/api/evidence/$pdfSha.pdf');
-    expect(opened.single.queryParameters['token'], 'tok-123', reason: 'the server route needs the session');
+    expect(opened.single.queryParameters, isEmpty, reason: 'the session never rides in a link; the document cookie opens it');
+  });
+
+  testWidgets('a named file shows its name and the name it has in the check sheet PDF; Rename sends evidence.label', (t) async {
+    server.evidence.add({
+      'id': 902, 'finding_id': 11, 'kind': 'photo', 'sha256': 'c' * 64, 'storage_key': '${'c' * 64}.jpg',
+      'label': 'Bund wall north', 'file_name': 'Item 4.4 - 1 - Bund wall north.jpg', 'mime': 'image/jpeg', 'bytes': 10,
+      'captured_by_name': 'Bryan Wilson', 'captured_at': '2026-11-17T01:00:00Z',
+    });
+    await pump(t);
+    expect(find.text('Bund wall north'), findsOneWidget);
+    expect(find.textContaining('Item 4.4 - 1 - Bund wall north.jpg'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('ev-rename-902')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('ev-rename-field')), 'Bund wall, north side');
+    await t.tap(find.byKey(const ValueKey('ev-rename-ok')));
+    await t.pumpAndSettle();
+    final e = server.events.singleWhere((e) => e['type'] == 'evidence.label');
+    expect(e['payload']['evidenceId'], 902);
+    expect(e['payload']['label'], 'Bund wall, north side');
   });
 
   test('evidenceLink: a presigned storage URL is used as is', () async {

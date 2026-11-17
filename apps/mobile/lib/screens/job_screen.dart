@@ -13,8 +13,8 @@ import '../widgets/brand_bar.dart';
 import '../widgets/job_context_bar.dart';
 import '../widgets/ui.dart';
 
-/// Opens a server document in the browser. The token rides as ?token= (see
-/// [ApiClient.authedUri]) because a page the browser opens carries no header.
+/// Opens a server document in the browser (see [ApiClient.documentUri]: no
+/// token in the address; the document cookie opens it), or a mailto: link.
 /// Tests replace this to see the URL instead of launching one.
 Future<bool> Function(Uri uri) openExternalDocument =
     (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -448,7 +448,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
       if (j.inspectionId != null) ...[
         OutlinedButton.icon(
           key: const ValueKey('checksheet-pdf'),
-          onPressed: () => openExternalDocument(api.authedUri('/api/jobs/${j.id}/checksheet.pdf')),
+          onPressed: () => openExternalDocument(api.documentUri('/api/jobs/${j.id}/checksheet.pdf', ticket: j.docTicket)),
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
           label: const Text('Checksheet (PDF)'),
         ),
@@ -456,7 +456,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
           key: const ValueKey('bundle-zip'),
           // GET twin of POST /bundle: streams the ZIP on disk, or
           // redirects to the stored copy's presigned link on Blob/Spaces.
-          onPressed: () => openExternalDocument(api.authedUri('/api/jobs/${j.id}/bundle.zip')),
+          onPressed: () => openExternalDocument(api.documentUri('/api/jobs/${j.id}/bundle.zip', ticket: j.docTicket)),
           icon: const Icon(Icons.folder_zip_outlined, size: 18),
           label: const Text('Download all (ZIP)'),
         ),
@@ -464,7 +464,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
       if (j.certificate != null)
         OutlinedButton.icon(
           key: const ValueKey('open-certificate'),
-          onPressed: () => openExternalDocument(api.authedUri('/api/jobs/${j.id}/certificate.html')),
+          onPressed: () => openExternalDocument(api.documentUri('/api/jobs/${j.id}/certificate.html', ticket: j.docTicket)),
           icon: const Icon(Icons.open_in_new, size: 18),
           label: const Text('Open certificate'),
         ),
@@ -1032,11 +1032,19 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
           Wrap(spacing: Space.sm, runSpacing: Space.sm, children: [
             OutlinedButton.icon(
               key: const ValueKey('nc-report'),
-              onPressed: () => openExternalDocument(api.authedUri('/api/jobs/${j.id}/non-compliance.html')),
+              onPressed: () => openExternalDocument(api.documentUri('/api/jobs/${j.id}/non-compliance.html', ticket: j.docTicket)),
               icon: const Icon(Icons.print_outlined, size: 18),
               label: const Text('Non-compliance report'),
             ),
-            if (CurrentUser.canRecord)
+            // A file to keep, or to send to WorkSafe on audit (Tatenda, 17 Nov 2026).
+            OutlinedButton.icon(
+              key: const ValueKey('nc-pdf'),
+              onPressed: () => openExternalDocument(api.documentUri('/api/jobs/${j.id}/non-compliance.pdf', ticket: j.docTicket)),
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Download PDF'),
+            ),
+            // Only the compliance certifier writes to the client.
+            if (CurrentUser.canDecide)
               OutlinedButton.icon(
                 key: const ValueKey('nc-send'),
                 onPressed: _busy ? null : () => _sendDocument('non_compliance', 'the non-compliance report'),
@@ -1244,7 +1252,52 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     try {
       final r = await api.sendDocument(widget.jobId, document: document, to: to);
       ok = true;
-      if (mounted) showDone(context, '${r['summary'] ?? 'Recorded'}');
+      if (r['sent'] != true && mounted) {
+        // No mail server yet: Bryan sends it from his own mail program, so it
+        // goes from his address. Two buttons, each its own tap: a browser
+        // blocks a second window opened without one.
+        final what = document == 'non_compliance' ? 'Non-compliance report' : 'Compliance certificate';
+        final where = [_job?.clientName, _job?.locationName].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+        final file = api.documentUri(
+            document == 'non_compliance' ? '/api/jobs/${widget.jobId}/non-compliance.pdf' : '/api/jobs/${widget.jobId}/certificate.html',
+            ticket: _job?.docTicket);
+        final mail = Uri(
+          scheme: 'mailto',
+          path: to,
+          query: 'subject=${Uri.encodeComponent('Assure Safety: $what${where.isEmpty ? '' : ' - $where'}')}'
+              '&body=${Uri.encodeComponent('Please find the ${what.toLowerCase()} attached.\n\n')}',
+        );
+        // Recorded already; nothing is in flight while the dialog is up.
+        setState(() => _busy = false);
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text('Send the ${what.toLowerCase()} from your email'),
+            content: const SizedBox(
+              width: 480,
+              child: Text('The portal does not send email yet. Download the file, then open an email to the client '
+                  'and attach it. It goes from your own address.'),
+            ),
+            actions: [
+              OutlinedButton.icon(
+                key: const ValueKey('send-download'),
+                onPressed: () => openExternalDocument(file),
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: Text(document == 'non_compliance' ? 'Download PDF' : 'Open certificate'),
+              ),
+              OutlinedButton.icon(
+                key: const ValueKey('send-mail'),
+                onPressed: () => openExternalDocument(mail),
+                icon: const Icon(Icons.mail_outline, size: 18),
+                label: const Text('Open email'),
+              ),
+              FilledButton(key: const ValueKey('send-done'), onPressed: () => Navigator.pop(ctx), child: const Text('Done')),
+            ],
+          ),
+        );
+      } else if (mounted) {
+        showDone(context, '${r['summary'] ?? 'Recorded'}');
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
@@ -1714,7 +1767,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     final t = Theme.of(context).textTheme;
     return SectionCard(
       title: 'History',
-      subtitle: 'Every record on this job, by person. Refusals stay on the record with their clause.',
+      subtitle: 'Every record on this job. Refusals stay on the record with their clause.',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (j.events.isEmpty && j.transitions.isEmpty)
           const EmptyState(icon: Icons.history, title: 'Nothing recorded yet')

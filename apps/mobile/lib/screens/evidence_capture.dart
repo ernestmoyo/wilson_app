@@ -45,6 +45,11 @@ Future<void> _openExternally(Uri url) async {
 /// The most the server accepts as one piece of evidence.
 const evidenceMaxBytes = 50 * 1024 * 1024;
 
+/// The most one POST to the server carries (Vercel's 4.5 MB body limit). A
+/// PDF up to this goes the way photographs go, through the server, which is
+/// proven on live; only a larger one goes straight to storage (17 Nov 2026).
+const serverUploadMaxBytes = 4 * 1024 * 1024;
+
 /// Capture a photograph, or attach a PDF, as a record against one check
 /// sheet item.
 ///
@@ -96,6 +101,10 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
   final _picker = ImagePicker();
   final _place = TextEditingController();
 
+  /// The name the file goes by in the check sheet PDF and the ZIP
+  /// ("Item 7.1 - 1 - Bund wall north.jpg"; Tatenda, 17 Nov 2026).
+  final _label = TextEditingController();
+
   Uint8List? _bytes;
   String? _mime;
   String? _sha256;
@@ -103,6 +112,9 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
   DateTime? _capturedAt;
   bool _saving = false;
   String? _error;
+
+  /// Once the certificate has issued, names stay as they were sent.
+  bool _issued = false;
 
   /// Evidence the server already holds for this item (null while loading).
   List<Map<String, dynamic>>? _attached;
@@ -132,6 +144,7 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
   @override
   void dispose() {
     _place.dispose();
+    _label.dispose();
     super.dispose();
   }
 
@@ -156,7 +169,12 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
         for (final e in (j['evidence'] as List? ?? const []))
           if (ids.contains('${(e as Map)['finding_id']}')) e.cast<String, dynamic>(),
       ];
-      if (mounted) setState(() => _attached = rows);
+      if (mounted) {
+        setState(() {
+          _attached = rows;
+          _issued = j['certificate'] != null;
+        });
+      }
     } catch (_) {
       // Offline: nothing to list; capture still works when the upload can.
       if (mounted) setState(() => _attached = const []);
@@ -225,10 +243,13 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
     });
     try {
       final api = widget.sync.api;
-      final up = _isDocument
+      // A photograph, or a PDF that fits one request, goes through the server;
+      // a larger PDF straight to storage.
+      final up = _isDocument && _bytes!.length > serverUploadMaxBytes
           ? await api.uploadEvidenceFile(_bytes!, mime: _mime!, sha256: _sha256!, name: _name)
           : await api.uploadEvidence(_bytes!, mime: _mime!, sha256: _sha256!);
       final place = _place.text.trim();
+      final label = _label.text.trim();
       await widget.sync.outbox.enqueue('evidence.attach', {
         'jobId': widget.inspection.jobId,
         'inspectionId': widget.inspection.inspectionId,
@@ -244,6 +265,8 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
         // The next version of a file already on record; the old one is kept.
         if (_replacing != null) 'supersedesId': _replacing!.id,
         if (_isDocument) 'originalName': _name,
+        // Left empty, a new version keeps the name of the one it replaces.
+        if (label.isNotEmpty) 'label': label,
         // IPS 21(4)(a)–(c): for a document, who attached it, when and (if
         // given) where it applies.
         'capturedByName': widget.capturedByName,
@@ -306,6 +329,58 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
     }
   }
 
+  /// Name a file already on record (evidence.label). The server refuses once
+  /// the certificate has issued: the names that went out stay as they were.
+  Future<void> _rename(EvidenceFile e) async {
+    final c = TextEditingController(text: e.label ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Name this file'),
+        content: SizedBox(
+          width: 420,
+          child: TextField(
+            key: const ValueKey('ev-rename-field'),
+            controller: c,
+            autofocus: true,
+            maxLength: 80,
+            decoration: const InputDecoration(labelText: 'Name', hintText: 'e.g. Bund wall north'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(key: const ValueKey('ev-rename-ok'), onPressed: () => Navigator.pop(ctx, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    final label = c.text.trim();
+    if (ok != true || label == (e.label ?? '')) return;
+    setState(() {
+      _reviewing = true;
+      _error = null;
+    });
+    try {
+      final ev = await widget.sync.outbox.enqueue('evidence.label', {
+        'jobId': ?widget.inspection.jobId,
+        'evidenceId': e.id,
+        'label': label,
+      });
+      await widget.sync.flush();
+      final out = ev.outcome;
+      if (out != null && out.isRejected) {
+        await widget.sync.dismissRejected(ev.id);
+        if (mounted) setState(() => _error = out.reason ?? 'Not renamed');
+        return;
+      }
+      await _loadAttached();
+      if (mounted) showDone(context, label.isEmpty ? 'Name cleared' : 'Named "$label"');
+    } catch (err) {
+      if (mounted) setState(() => _error = err.toString());
+    } finally {
+      if (mounted) setState(() => _reviewing = false);
+    }
+  }
+
   /// Not accepted needs a reason: ask for it before anything is sent.
   Future<void> _reject(EvidenceFile e) async {
     final note = await showDialog<String>(context: context, builder: (_) => _RejectDialog(title: e.title));
@@ -334,6 +409,8 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(e.title, style: t.bodyLarge),
                   Text(e.versionLine, style: t.bodySmall),
+                  if (current && e.fileName != null)
+                    Text('In the check sheet PDF and ZIP: ${e.fileName}', style: t.bodySmall?.copyWith(color: Neutral.muted)),
                 ]),
               ),
               const SizedBox(width: Space.sm),
@@ -364,6 +441,13 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
                     onPressed: _reviewing ? null : () => _reject(e),
                     icon: const Icon(Icons.highlight_off, size: 18),
                     label: const Text('Not accepted'),
+                  ),
+                if (_canReplace && !_issued)
+                  TextButton.icon(
+                    key: ValueKey('ev-rename-${e.id}'),
+                    onPressed: _reviewing ? null : () => _rename(e),
+                    icon: const Icon(Icons.drive_file_rename_outline, size: 18),
+                    label: Text(e.label == null ? 'Name' : 'Rename'),
                   ),
                 if (_canReplace)
                   TextButton.icon(
@@ -509,6 +593,19 @@ class _EvidenceCaptureScreenState extends State<EvidenceCaptureScreen> {
           _ro('Date', _capturedAt?.toLocal().toString().substring(0, 16) ?? '— (set on capture)'),
           const SizedBox(height: 8),
           TextField(
+            key: const ValueKey('evidence-label'),
+            controller: _label,
+            maxLength: 80,
+            decoration: InputDecoration(
+              labelText: 'Name (optional)',
+              hintText: _isDocument ? 'e.g. Emergency response plan' : 'e.g. Bund wall north',
+              helperText: _replacing != null
+                  ? 'Left empty, it keeps the name of the version it replaces'
+                  : 'Shown in the check sheet PDF and the ZIP, after the item number',
+            ),
+          ),
+          TextField(
+            key: const ValueKey('evidence-place'),
             controller: _place,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(

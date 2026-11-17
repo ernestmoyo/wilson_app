@@ -1,6 +1,6 @@
 // The two export actions on the Job screen (contract C): the checksheet PDF
-// and the bundle ZIP open in the browser with the token as ?token=, and a
-// viewer sees them too.
+// and the bundle ZIP open in the browser. The address carries no token (the
+// document cookie opens them; 17 Nov 2026), and a viewer sees them too.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -45,7 +45,7 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('Checksheet (PDF) and Download all (ZIP) open the export routes with the token', (t) async {
+  testWidgets('Checksheet (PDF) and Download all (ZIP) open the export routes, no token in the address', (t) async {
     await pump(t);
     expect(find.text('Checksheet (PDF)'), findsOneWidget);
     expect(find.text('Download all (ZIP)'), findsOneWidget);
@@ -55,7 +55,7 @@ void main() {
     await t.pump();
 
     expect(opened.map((u) => u.path), ['/api/jobs/7/checksheet.pdf', '/api/jobs/7/bundle.zip']);
-    expect(opened.every((u) => u.queryParameters['token'] == 'tok-123'), isTrue);
+    expect(opened.every((u) => u.queryParameters.isEmpty), isTrue);
   });
 
   testWidgets('a viewer can download both', (t) async {

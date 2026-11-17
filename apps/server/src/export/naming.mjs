@@ -5,6 +5,9 @@
  *   appendix_category set → "Appendix <n> - <original name>"
  *   otherwise             → "Item <section>.<item> - <n>.<ext>"
  * Evidence filed against no finding is "Evidence - <n>.<ext>".
+ * A label (Tatenda, 17 Nov 2026: "our pics need to be named") goes after the
+ * index, which stays: "Item 7.1 - 1 - Bund wall north.jpg". Unlabelled files
+ * keep the names they have always had, so what was sent still matches.
  */
 
 const EXT_BY_MIME = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf', 'video/mp4': 'mp4' };
@@ -20,6 +23,25 @@ export function safeFileName(s, max = 120) {
   return clean.slice(0, max).trim() || 'file';
 }
 
+/**
+ * A person's name for a piece of evidence, as stored and printed: accents
+ * folded and anything outside plain ASCII dropped (the PDF fonts print
+ * WinAnsi only, and the PDF and the ZIP must show the same name), characters
+ * a file name cannot hold made spaces, at most 80 characters. null when empty.
+ */
+export function evidenceLabel(s) {
+  if (s == null) return null;
+  const clean = String(s)
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^\x20-\x7e]+/g, ' ')
+    .replace(/[<>:"/\\|?*]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
+    .replace(/[. ]+$/, '');
+  return clean.slice(0, 80).trim() || null;
+}
+
 export function extensionFor(row) {
   const fromKey = String(row.storage_key ?? '').match(/\.([a-z0-9]{1,4})$/i)?.[1];
   return (EXT_BY_MIME[row.mime] ?? fromKey ?? 'bin').toLowerCase();
@@ -33,7 +55,7 @@ function appendixLabel(category) {
 
 /**
  * @param {object[]} rows evidence rows, in filing order, each with
- *   { id, mime, storage_key, original_name, appendix_category, section_label, item_label }
+ *   { id, mime, storage_key, original_name, appendix_category, section_label, item_label, label }
  * @returns {Map<id, string>} evidence id → file name, unique within the job
  */
 export function evidenceFileNames(rows) {
@@ -44,17 +66,19 @@ export function evidenceFileNames(rows) {
   for (const r of rows) {
     const ext = extensionFor(r);
     let name;
+    const label = evidenceLabel(r.label);
+    const tail = label ? ` - ${label}` : '';
     if (r.appendix_category) {
       const a = appendixLabel(r.appendix_category);
-      let orig = r.original_name ? safeFileName(r.original_name) : `${next(`a:${a}`)}.${ext}`;
+      let orig = label ? `${label}.${ext}` : r.original_name ? safeFileName(r.original_name) : `${next(`a:${a}`)}.${ext}`;
       // The extension follows the stored type, never what was typed: a
       // document filed as "x.html" is still the PDF it was stored as.
       orig = `${orig.replace(/\.[a-z0-9]{1,4}$/i, '')}.${ext}`;
       name = `Appendix ${a} - ${orig}`;
     } else if (r.item_label) {
-      name = `Item ${safeFileName(r.item_label, 30)} - ${next(`i:${r.item_label}`)}.${ext}`;
+      name = `Item ${safeFileName(r.item_label, 30)} - ${next(`i:${r.item_label}`)}${tail}.${ext}`;
     } else {
-      name = `Evidence - ${next('e')}.${ext}`;
+      name = `Evidence - ${next('e')}${tail}.${ext}`;
     }
     // Two templates can both have an "Item 1.1"; never let one file shadow another.
     let unique = name;
