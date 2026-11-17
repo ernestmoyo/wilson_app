@@ -40,3 +40,6 @@ node_modules/
 /apps/mobile/ios/
 /apps/server/data/
 /apps/server/vendor/
+
+# live clean-up snapshots (deleted client rows and evidence; local only)
+/apps/server/purge-*/
