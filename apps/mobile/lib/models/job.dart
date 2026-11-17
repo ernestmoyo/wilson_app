@@ -339,6 +339,9 @@ class JobRecord {
   /// Items the latest inspection must answer (scope choices applied); null
   /// from an older server.
   final int? itemsInScope;
+
+  /// The sheets the inspection was opened on (null before it opens).
+  final List<String>? templateCodes;
   final List<JobFinding> findings;
   final List<CorrectiveAction> correctiveActions;
   final List<StageTransition> transitions;
@@ -397,6 +400,7 @@ class JobRecord {
     this.address,
     this.inspectionId,
     this.itemsInScope,
+    this.templateCodes,
     this.findings = const [],
     this.correctiveActions = const [],
     this.transitions = const [],
@@ -464,6 +468,11 @@ class JobRecord {
       address: loc['address'] as String?,
       inspectionId: inspections.isEmpty ? null : _int((inspections.first as Map)['id']),
       itemsInScope: j['itemsInScope'] == null ? null : _int(j['itemsInScope']),
+      templateCodes: (() {
+        final ins = (j['inspections'] as List?) ?? const [];
+        final codes = ins.isEmpty ? null : (ins.first as Map)['template_codes'] as List?;
+        return codes?.map((c) => '$c').toList();
+      })(),
       findings: [
         for (final f in (j['findings'] as List?) ?? const [])
           JobFinding(

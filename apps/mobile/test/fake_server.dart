@@ -272,7 +272,8 @@ class FakeServer {
         'client': client,
         'location': location,
         'inspections': [
-          {'id': 3, 'inspected_at': '2026-09-09T00:00:00Z', 'status': 'in_progress'}
+          // Opened before the site plan tab: the general and class sheets only.
+          {'id': 3, 'inspected_at': '2026-09-09T00:00:00Z', 'status': 'in_progress', 'template_codes': ['wks17-class-6-1a-6-1b-6-1c-8-2a-8', 'wks17-general']}
         ],
         'findings': findings,
         'excludedSections': excludedSections,

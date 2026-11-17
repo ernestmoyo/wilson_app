@@ -14,7 +14,7 @@
 
 import { explain, isClientError } from './errors.mjs';
 import { canDecide, checkEventRole } from '../roles.mjs';
-import { excludedSections, sheetSet } from '../scope.mjs';
+import { excludedSections, peerReviewFor, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
 import { evidenceLabel } from '../export/naming.mjs';
@@ -34,7 +34,39 @@ function reject(reason, code = '22P02') {
   return e;
 }
 
+/**
+ * The check sheet item a (code, section, item) names. An inspection with
+ * pinned templates resolves only inside them (17 Nov 2026, F1): an item only
+ * a newer revision has, or a code the inspection was never opened on, is
+ * refused. Filing it against the current template would put the answer off
+ * the check sheet PDF while still counting it as an open non-compliance.
+ * Without an inspection, or one with no pins (old data), the current
+ * template is used as before.
+ */
 async function resolveItemId(db, inspectionId, templateCode, sectionOrdinal, itemOrdinal) {
+  if (inspectionId != null) {
+    const pinned = await db.query(
+      `SELECT t.code, t.revision FROM inspection_template p JOIN checksheet_template t ON t.id = p.template_id
+       WHERE p.inspection_id = $1`, [inspectionId]);
+    if (pinned.rows.length) {
+      const r = await db.query(
+        `SELECT i.id FROM checksheet_item i
+         JOIN checksheet_section s ON s.id = i.section_id
+         JOIN inspection_template p ON p.template_id = s.template_id AND p.inspection_id = $1
+         JOIN checksheet_template t ON t.id = s.template_id
+         WHERE t.code = $2 AND s.ordinal = $3 AND i.ordinal = $4`,
+        [inspectionId, templateCode, sectionOrdinal, itemOrdinal]);
+      if (r.rows.length) return r.rows[0].id;
+      const pin = pinned.rows.find((x) => x.code === templateCode);
+      throw reject(pin
+        ? `item ${sectionOrdinal}.${itemOrdinal} is not on the check sheet this inspection was opened on (${templateCode} rev ${pin.revision}): nothing was recorded`
+        : `${templateCode} is not one of the check sheets this inspection was opened on: nothing was recorded`);
+    }
+  }
+  // No pins (older data): never onto a sheet that arrived after pins did.
+  if (inspectionId != null && templateCode === 'site-plan') {
+    throw reject('site-plan is not one of the check sheets this inspection was opened on: nothing was recorded');
+  }
   const r = await db.query(
     `SELECT i.id
      FROM checksheet_item i
@@ -100,7 +132,7 @@ const handlers = {
     // against the revisions just pinned, so they stay put through a re-seed.
     const jk = await db.query(`SELECT class_key, scope_choices FROM job WHERE id = $1`, [p.jobId]);
     const set = sheetSet(jk.rows[0]?.class_key);
-    const excluded = set ? excludedSections(set, jk.rows[0].scope_choices) : [];
+    const excluded = set ? excludedSections(set, jk.rows[0].scope_choices, Array.isArray(p.templateCodes) ? p.templateCodes : null) : [];
     if (excluded.length) {
       await db.query(
         `INSERT INTO inspection_section_excluded (inspection_id, section_id, reason)
@@ -116,8 +148,34 @@ const handlers = {
     return { inspectionId };
   },
 
+  /**
+   * Put a job already open onto a sheet its set gained later (the site plan
+   * tab; owner, 17 Nov 2026, Q4). The plan is planAddTemplate's; nothing
+   * recorded changes. Certifier only (roles.mjs).
+   */
+  async 'inspection.add_template'(db, p) {
+    const plan = await planAddTemplate(db, p.inspectionId, p.templateCode);
+    await db.query(`INSERT INTO inspection_template (inspection_id, template_id) VALUES ($1, $2)`, [p.inspectionId, plan.templateId]);
+    if (plan.leaveOut.length) {
+      await db.query(
+        `INSERT INTO inspection_section_excluded (inspection_id, section_id, reason)
+         SELECT $1, s.id, 'not_chosen'
+         FROM jsonb_to_recordset($2::jsonb) AS x(template text, ordinal int)
+         JOIN checksheet_template t ON t.code = x.template
+         JOIN inspection_template pin ON pin.template_id = t.id AND pin.inspection_id = $1
+         JOIN checksheet_section s ON s.template_id = t.id AND s.ordinal = x.ordinal
+         ON CONFLICT DO NOTHING`,
+        [p.inspectionId, JSON.stringify(plan.leaveOut)]);
+    }
+    const { templateId, leaveOut, ...result } = plan;
+    return result;
+  },
+
   /** Record or update the result against one item. IPS 21(1)(c),(e),(f). */
   async 'finding.upsert'(db, p, ctx) {
+    // A move onto a new sheet (inspection.add_template) holds this row FOR
+    // UPDATE: an answer waits for it, then sees what the move left out.
+    if (p.inspectionId != null) await db.query(`SELECT 1 FROM inspection WHERE id = $1 FOR SHARE`, [p.inspectionId]);
     let itemId = null;
     if (p.templateCode) {
       itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal);
@@ -196,8 +254,12 @@ const handlers = {
       if (p.inspectionId && Number(own.rows[0].inspection_id) !== Number(p.inspectionId)) throw reject(`finding ${p.findingId} is not in inspection ${p.inspectionId}`);
     }
     let findingId = p.findingId ?? null;
+    let warning = null;
     if (!findingId && p.templateCode && p.inspectionId) {
-      const itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal);
+      // An item outside the inspection's sheets: the photograph is still kept
+      // on the job (unfiled), never refused and lost (17 Nov 2026).
+      const itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal)
+        .catch((e) => { if (e.code !== '22P02') throw e; warning = `kept on the job but not filed against an item: ${e.message}`; return null; });
       if (itemId) {
         const f = await db.query(
           `SELECT id FROM finding WHERE inspection_id = $1 AND item_id = $2`,
@@ -238,7 +300,7 @@ const handlers = {
        // "Bund wall north" (Tatenda, 17 Nov 2026): the name the file goes by.
        evidenceLabel(p.label)]
     );
-    return { evidenceId: r.rows[0].id, findingId, ...(prior ? { supersedesId: prior.id, version: Number(prior.version) + 1 } : {}) };
+    return { evidenceId: r.rows[0].id, findingId, ...(warning ? { warning } : {}), ...(prior ? { supersedesId: prior.id, version: Number(prior.version) + 1 } : {}) };
   },
 
   /**
@@ -533,6 +595,10 @@ const handlers = {
    */
   async 'job.peer_review_required'(db, p, ctx) {
     if (typeof p.required !== 'boolean') throw reject('required must be true or false');
+    if (p.required === false) {
+      const k = await db.query(`SELECT class_key FROM job WHERE id = $1`, [p.jobId]);
+      if (peerReviewFor(sheetSet(k.rows[0]?.class_key), false).locked) throw reject('reg 17.91: every job on this sheet set is peer reviewed; the flag cannot be switched off', 'P0001');
+    }
     const r = await db.query(`UPDATE job SET peer_review_required = $2 WHERE id = $1 RETURNING id`, [p.jobId, p.required]);
     if (!r.rows.length) throw reject(`job ${p.jobId} not found`);
     return { jobId: p.jobId, peerReviewRequired: p.required };
@@ -602,6 +668,59 @@ const handlers = {
 
 /** Who may accept evidence (Q3): not a viewer, not a peer reviewer. */
 export const EVIDENCE_REVIEWERS = new Set(['reviewer', 'admin', 'certifier']);
+
+/**
+ * What putting an open inspection onto one more sheet would do, without
+ * doing it (the preview route reads it; inspection.add_template applies it).
+ * The sheet must be current and in the job's set; the job must not have a
+ * certificate. The set's omits for the new sheet are left out (site plan §3
+ * on a location). An omitted section of a sheet already pinned (general §8,
+ * which the tab replaces) is left out only if nothing on it was answered: an
+ * answered section stays, so nothing recorded leaves the PDF.
+ */
+export async function planAddTemplate(db, inspectionId, code) {
+  if (inspectionId == null) throw reject('inspectionId is required');
+  const i = await db.query(
+    `SELECT i.job_id, j.class_key, EXISTS (SELECT 1 FROM certificate c WHERE c.job_id = i.job_id) AS issued
+     FROM inspection i JOIN job j ON j.id = i.job_id WHERE i.id = $1 FOR UPDATE OF i`, [inspectionId]);
+  if (!i.rows.length) throw reject(`inspection ${inspectionId} not found`);
+  const { job_id: jobId, class_key: classKey, issued } = i.rows[0];
+  if (issued) throw reject('the certificate for this job has issued: its check sheets stay as they were');
+  const set = sheetSet(classKey);
+  if (!set?.templates?.includes(code)) throw reject(`${code} is not one of the check sheets for this job's class`);
+  const t = await db.query(`SELECT id, revision FROM checksheet_template WHERE code = $1 AND status = 'current' ORDER BY revision DESC LIMIT 1`, [code]);
+  if (!t.rows.length) throw reject(`no current ${code} check sheet`);
+  const pinned = await db.query(
+    `SELECT t.code FROM inspection_template p JOIN checksheet_template t ON t.id = p.template_id WHERE p.inspection_id = $1`, [inspectionId]);
+  const pinnedCodes = pinned.rows.map((r) => r.code);
+  if (pinnedCodes.includes(code)) throw reject(`this inspection is already on ${code}`);
+  const leaveOut = [], keeps = [];
+  for (const s of set.omit ?? []) {
+    for (const ordinal of s.ordinals ?? []) {
+      if (s.template === code) { leaveOut.push({ template: code, ordinal }); continue; }
+      if (s.when && s.when !== code && !pinnedCodes.includes(s.when)) continue;
+      if (!pinnedCodes.includes(s.template)) continue;
+      const st = await db.query(
+        `SELECT EXISTS (SELECT 1 FROM inspection_section_excluded x WHERE x.inspection_id = $1 AND x.section_id = s.id) AS out,
+                EXISTS (SELECT 1 FROM finding f JOIN checksheet_item it ON it.id = f.item_id
+                        WHERE f.inspection_id = $1 AND it.section_id = s.id) AS answered
+         FROM checksheet_section s JOIN checksheet_template t ON t.id = s.template_id
+         JOIN inspection_template p ON p.template_id = t.id AND p.inspection_id = $1
+         WHERE t.code = $2 AND s.ordinal = $3`, [inspectionId, s.template, ordinal]);
+      const row = st.rows[0];
+      if (!row || row.out) continue;
+      if (row.answered) keeps.push(`${s.template}#${ordinal}`);
+      else leaveOut.push({ template: s.template, ordinal });
+    }
+  }
+  const key = (x) => `${x.template}#${x.ordinal}`;
+  return {
+    jobId, inspectionId, adds: code, revision: t.rows[0].revision, templateId: t.rows[0].id, leaveOut,
+    leavesOut: leaveOut.map(key).sort(),
+    keeps: keeps.sort(),
+    keepsWhy: keeps.length ? 'answered on this job: kept on the record and the check sheet PDF' : null,
+  };
+}
 
 /** The version [p.supersedesId] names, checked: same job, not already replaced. */
 async function priorVersion(db, p) {

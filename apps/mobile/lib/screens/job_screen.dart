@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../bootstrap.dart' show CurrentUser, itemTotalFor;
+import '../bootstrap.dart' show CurrentUser, templatesForJob;
 import '../generated/checksheets.g.dart' show kSheetSetsByKey;
 import '../models/job.dart';
 import '../sync/api_client.dart';
@@ -380,7 +380,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
 
   Widget _nowCard(JobRecord j) {
     final t = Theme.of(context).textTheme;
-    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? itemTotalFor(j.classKey));
+    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes, open: true).fold<int>(0, (n, t) => n + t.itemCount));
     final text = ProcessStage.nextAction(
       j.stage,
       kind: j.kind,
@@ -712,7 +712,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
       );
 
   Widget _siteCard(JobRecord j) {
-    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? itemTotalFor(j.classKey));
+    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes, open: true).fold<int>(0, (n, t) => n + t.itemCount));
     return SectionCard(
       title: 'Site and scope',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

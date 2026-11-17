@@ -10,7 +10,7 @@ import { createHash } from 'crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { pathToFileURL } from 'url';
-import { applyEvents, EVENT_TYPES } from './sync/apply.mjs';
+import { applyEvents, EVENT_TYPES, planAddTemplate } from './sync/apply.mjs';
 import { jobPurgeState, clientPurgeState } from './sync/purge.mjs';
 import { explain, isClientError } from './sync/errors.mjs';
 import { assetPath } from './db.mjs';
@@ -21,7 +21,7 @@ import {
 import { canDecide, canRecord } from './roles.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
-import { setAuthorised, validateChoices } from './scope.mjs';
+import { peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
 import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
@@ -603,7 +603,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         await tx.query(`UPDATE job SET subject = $2::jsonb WHERE id = $1`, [j.rows[0].id, JSON.stringify(b.subject)]);
       }
       // Q5: an existing stationary container system on a reg 17.91 report.
-      if (b.peerReviewRequired === true) {
+      if (peerReviewFor(SHEET_SETS.sets.find((x) => x.key === b.classKey), b.peerReviewRequired).required) {
         await tx.query(`UPDATE job SET peer_review_required = true WHERE id = $1`, [j.rows[0].id]);
       }
       let ord = 0;
@@ -856,7 +856,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       WHERE ins.job_id = $1 AND f.status = 'non_compliant' AND (ca.id IS NULL OR ca.status <> 'verified')
       ORDER BY t.code <> 'wks17-general', t.code, cs.ordinal, ci.ordinal`, [jobId]);
     return r.rows.map((x) => {
-      const sheet = x.code.endsWith('-general') ? 'General' : 'Class sheet';
+      const sheet = x.code.endsWith('-general') ? 'General' : x.code === 'site-plan' ? 'Site plan' : 'Class sheet';
       const reg = regulationForClass(x, x.class_key);
       const why = x.failure_reason || x.comment || 'not met';
       return `${sheet} ${x.s}.${x.i}${reg ? ` (reg ${reg})` : ''}: ${why}`;
@@ -1173,6 +1173,17 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
 
   // ── catalogues: what the certifier may certify, and the sheet sets ──────
   // ── hard delete previews (30 Oct 2026): read-only, the state the events use ─
+  // What inspection.add_template would do to this inspection: read only.
+  app.get('/api/inspections/:id/add-template-preview', wrap(async (req, res) => {
+    try {
+      const { templateId, leaveOut, ...plan } = await planAddTemplate(db, Number(req.params.id), String(req.query.code ?? ''));
+      res.json(plan);
+    } catch (e) {
+      if (e.code === '22P02') return res.status(400).json({ error: e.message });
+      throw e;
+    }
+  }));
+
   app.get('/api/jobs/:id/purge-preview', wrap(async (req, res) => {
     if (!canDecide(req.ctx.role)) return res.status(403).json({ error: 'deleting a job needs a compliance certifier', clause: 'Role' });
     const st = await jobPurgeState(db, Number(req.params.id));
@@ -1606,7 +1617,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       ...path.slice(0, Math.max(0, Math.min(stop, 2)) + 1).map((st) => ev('job.transition', { jobId: created.jobId, toStage: st, reason: 'imported from workbook' })),
       ev('inspection.open', { jobId: created.jobId, hsLocationId: created.hsLocationId,
         inspectedAt: b.inspection?.inspectedAt, equipmentUsed: b.inspection?.equipmentUsed ?? 'iPad, tape measure',
-        templateCodes: templatesForClass(classKey) }),
+        // A past workbook has its site plan answers in general §8: it keeps
+        // the sheets it was filled in on, not the site plan tab (17 Nov 2026).
+        templateCodes: templatesForClass(classKey).filter((c) => c !== 'site-plan') }),
     ];
     const ctx = { deviceId: 'import', userId: req.ctx.userId, role: req.ctx.role };
     const first = await db.withTx((tx) => applyEvents(tx, ctx, events));

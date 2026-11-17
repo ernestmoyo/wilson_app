@@ -20,6 +20,7 @@ export function sheetSet(classKey) {
   return catalogue.sets.find((x) => x.key === classKey) ?? null;
 }
 
+
 const known = (auth, key) => !!key && auth.authorisations.some((a) => a.key === key);
 
 /** A set is authorised by its own authorisation, or when every choice carries one. */
@@ -52,8 +53,10 @@ export function validateChoices(set, input) {
 /**
  * The sections an inspection on this set does not assess: [{ template, ordinal, reason }].
  * choices null means the whole set: every job made before choices existed.
+ * pinnedCodes: the sheets the inspection is opened on (for an omit's `when`);
+ * null means the whole set.
  */
-export function excludedSections(set, choices) {
+export function excludedSections(set, choices, pinnedCodes = null) {
   const chosen = new Set(choices ?? (set.choices ?? []).map((c) => c.key));
   const id = (t, o) => `${t}\u0000${o}`;
   const kept = new Set();
@@ -70,8 +73,28 @@ export function excludedSections(set, choices) {
       }
     }
   }
+  // A set-level omit (17 Nov 2026): sections no new job on the set assesses,
+  // e.g. general §8 once the site plan has its own tab. Resolved at open, so
+  // jobs opened before stay as they were.
+  for (const s of set.omit ?? []) {
+    // `when`: only if that sheet is on the job too (an older app that does not
+    // send the site plan tab keeps general §8; a job never has neither).
+    if (s.when && !(pinnedCodes ?? set.templates ?? []).includes(s.when)) continue;
+    for (const o of s.ordinals ?? []) out.set(id(s.template, o), { template: s.template, ordinal: o, reason: 'not_chosen' });
+  }
   for (const s of set.notInScope ?? []) {
     for (const o of s.ordinals ?? []) out.set(id(s.template, o), { template: s.template, ordinal: o, reason: 'not_in_scope' });
   }
   return [...out.values()];
+}
+
+/**
+ * Whether a new job on this set is peer reviewed (reg 17.91). A set with
+ * `peerReview: "always"` (stationary containers: "each tank needs peer
+ * review", Tatenda 17 Nov 2026) is, whatever was asked, and the flag is
+ * locked on; otherwise the certifier's tick decides, as before.
+ */
+export function peerReviewFor(set, asked) {
+  const always = set?.peerReview === 'always';
+  return { required: always || asked === true, locked: always };
 }
