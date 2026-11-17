@@ -136,3 +136,17 @@ graph LR
 ## Deploy notes
 
 Migrations 017 and 018 are additive (nullable column; new table). After deploy everyone signs in once more only if a document will not open (the cookie is set on the next API call anyway).
+
+## Live test (18 Nov 2026, deploy dpl_BNYnar4DmkjmcwJNRLJXMn29wZZj, Bryan's signed-in session)
+
+Read-only on the real jobs 1, 20, 21, 22, 25: check sheet PDF, NCR PDF, NCR HTML all 200 by cookie and by job ticket, no token in the address; ZIP redirects to the stored copy. Job detail returns `file_name` and `doc_ticket` (migrations 017/018 applied on boot).
+
+Writes on a throwaway client "ZZ Test - delete me (17 Nov)" (client 26, job 31), then removed with client.archive + client.purge (1 job, 2 evidence rows, 2 Blob objects deleted, 0 kept; preview and job 404 after):
+- photo (PNG) and a 200 KB PDF through `POST /api/evidence/upload`: 201, attached with names — **C4 fixed on live for PDFs up to 4 MiB**.
+- names in the job, the issuance check and the live check sheet PDF's Evidence Portfolio: "Item 7.1 - 1 - Bund wall, north side.png", "Item 7.1 - 2 - Site plan.pdf"; rename applied; emoji-only name refused.
+- Email to client → two-button dialog; Download PDF downloaded "Non-compliance report - ZZ Test … - job 31.pdf"; communication recorded with the new wording. Open email not clicked (would launch the mail app).
+- Blob deletion verified against the real store for the first time.
+
+Found:
+- **F4 (C4 > 4 MiB, root cause):** the presigned PUT goes to `https://vercel.com/api/blob/` and the browser's request fails before reaching it ("Failed to fetch", every time) — a cross-origin block. Fix: Vercel Blob's own client-upload flow (`@vercel/blob/client` upload with a server-issued client token). Not built.
+- **F5 (pre-existing):** the NCR's "Sheet / item" shows the item number without its section ("item 1" for check sheet item 7.1). Same in the HTML report. Not changed; ask before changing.
