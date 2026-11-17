@@ -272,3 +272,9 @@ No blocker: deploy changes nothing for jobs already open (seed adds the site-pla
 Left, noted: the three kept checks appear twice where §8 was already answered (kept to avoid distorting the record); a device with the job open sees the tab after reloading; an approved peer review is not reset by a move. Not tested: the lock race itself (single PGlite connection).
 
 **Before the per-job moves on live (owner's yes):** read-only counts of inspections with no pins, and of inspections pinned to a superseded revision.
+
+## Tatenda, WhatsApp 17 Nov 7:15 pm
+
+- **Q6 (reworded): process containers now.** "We should have dispensers and existing tanks ... lets upload process tanks now then when we get dispensers and existing tanks they will have their own checksheets." So: one SCS set for process containers now; existing tanks and dispensers later, each with its own sheet (she will look in Bryan's folders).
+- **Q5:** she has the 20 Oct draft (xlsx + docx) and will compare Part B "once settled". Pending.
+- **Q9:** conditional certificates for stationary containers: pending with Bryan.
