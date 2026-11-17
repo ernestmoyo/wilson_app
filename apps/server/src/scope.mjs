@@ -87,3 +87,14 @@ export function excludedSections(set, choices, pinnedCodes = null) {
   }
   return [...out.values()];
 }
+
+/**
+ * Whether a new job on this set is peer reviewed (reg 17.91). A set with
+ * `peerReview: "always"` (stationary containers: "each tank needs peer
+ * review", Tatenda 17 Nov 2026) is, whatever was asked, and the flag is
+ * locked on; otherwise the certifier's tick decides, as before.
+ */
+export function peerReviewFor(set, asked) {
+  const always = set?.peerReview === 'always';
+  return { required: always || asked === true, locked: always };
+}

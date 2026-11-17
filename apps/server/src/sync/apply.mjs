@@ -14,7 +14,7 @@
 
 import { explain, isClientError } from './errors.mjs';
 import { canDecide, checkEventRole } from '../roles.mjs';
-import { excludedSections, sheetSet } from '../scope.mjs';
+import { excludedSections, peerReviewFor, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
 import { evidenceLabel } from '../export/naming.mjs';
@@ -595,6 +595,10 @@ const handlers = {
    */
   async 'job.peer_review_required'(db, p, ctx) {
     if (typeof p.required !== 'boolean') throw reject('required must be true or false');
+    if (p.required === false) {
+      const k = await db.query(`SELECT class_key FROM job WHERE id = $1`, [p.jobId]);
+      if (peerReviewFor(sheetSet(k.rows[0]?.class_key), false).locked) throw reject('reg 17.91: every job on this sheet set is peer reviewed; the flag cannot be switched off', 'P0001');
+    }
     const r = await db.query(`UPDATE job SET peer_review_required = $2 WHERE id = $1 RETURNING id`, [p.jobId, p.required]);
     if (!r.rows.length) throw reject(`job ${p.jobId} not found`);
     return { jobId: p.jobId, peerReviewRequired: p.required };

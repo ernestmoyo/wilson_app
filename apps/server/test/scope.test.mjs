@@ -11,7 +11,7 @@ import { randomUUID } from 'crypto';
 import { connect, migrate } from '../src/db.mjs';
 import { buildApp } from '../src/app.mjs';
 import { hashPasscode } from '../src/auth.mjs';
-import { setAuthorised, validateChoices, excludedSections } from '../src/scope.mjs';
+import { setAuthorised, validateChoices, excludedSections, peerReviewFor } from '../src/scope.mjs';
 
 let pass = 0;
 const problems = [];
@@ -64,6 +64,14 @@ await step('a set-level omit leaves a section out of every new job on the set (s
   const set = { key: 'loc', omit: [{ template: 'general', ordinals: [8] }, { template: 'site-plan', ordinals: [3] }] };
   const got = excludedSections(set, null).map((s) => `${s.template}#${s.ordinal}:${s.reason}`).sort();
   expect(JSON.stringify(got) === JSON.stringify(['general#8:not_chosen', 'site-plan#3:not_chosen']), JSON.stringify(got));
+});
+
+await step('a set with peerReview "always" (stationary containers, Tatenda 17 Nov) is peer reviewed whatever is asked, and cannot be switched off', async () => {
+  const scs = { key: 'scs', peerReview: 'always' };
+  expect(peerReviewFor(scs, false).required === true && peerReviewFor(scs, undefined).required === true, 'not forced on');
+  expect(peerReviewFor(scs, false).locked === true, 'not locked');
+  const loc = { key: 'loc' };
+  expect(peerReviewFor(loc, true).required === true && peerReviewFor(loc, false).required === false && peerReviewFor(loc, false).locked === false, 'a location changed');
 });
 
 await step('an omit with when applies only if that sheet is on the job: an old app keeps general §8, never neither', async () => {

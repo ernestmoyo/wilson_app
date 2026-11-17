@@ -21,7 +21,7 @@ import {
 import { canDecide, canRecord } from './roles.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
-import { setAuthorised, validateChoices } from './scope.mjs';
+import { peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
 import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
@@ -603,7 +603,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         await tx.query(`UPDATE job SET subject = $2::jsonb WHERE id = $1`, [j.rows[0].id, JSON.stringify(b.subject)]);
       }
       // Q5: an existing stationary container system on a reg 17.91 report.
-      if (b.peerReviewRequired === true) {
+      if (peerReviewFor(SHEET_SETS.sets.find((x) => x.key === b.classKey), b.peerReviewRequired).required) {
         await tx.query(`UPDATE job SET peer_review_required = true WHERE id = $1`, [j.rows[0].id]);
       }
       let ord = 0;
