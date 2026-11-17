@@ -278,3 +278,11 @@ Left, noted: the three kept checks appear twice where §8 was already answered (
 - **Q6 (reworded): process containers now.** "We should have dispensers and existing tanks ... lets upload process tanks now then when we get dispensers and existing tanks they will have their own checksheets." So: one SCS set for process containers now; existing tanks and dispensers later, each with its own sheet (she will look in Bryan's folders).
 - **Q5:** she has the 20 Oct draft (xlsx + docx) and will compare Part B "once settled". Pending.
 - **Q9:** conditional certificates for stationary containers: pending with Bryan.
+
+## Live test after deploy (17 Nov 2026, Chrome, Bryan's session)
+
+- **Real jobs (read-only):** all 10 (1, 20, 21, 22, 25–30) still on general + class sheet, no site-plan, items in scope unchanged (54; 47 for the 2/3.1 job), check sheet PDFs 200. GSF Fresh's sheet in the app: General · 36 (with §8, 36/36 answered) + Class 6 & 8 · 18, no Site Plan tab.
+- **New job through the real New job dialog** (throwaway client 27, job 32): class list has no SCS entry (draft); Start site inspection opened tabs **General · 34 | Class 6 & 8 · 18 | Site Plan · 14**; General shows §1–7; Site Plan shows §1 Common 7 and §2 HSL 7 (§3 left out). Server: pins site-plan + class + general; left out site-plan#3 and general#8; 66 items in scope.
+- Answers through the UI: 1.1 compliant saved; 1.5 non-compliant refused until a reason was typed (existing IPS 21(1)(f) behaviour), then saved. Live check sheet PDF prints "Site Plan Checklist - Hazardous Substances" with class 6/8 refs, green compliant, red non-compliance with its reason. NCR lists it.
+- Removed afterwards with client.archive + client.purge (1 job, 2 findings); job 404; board back to 10 jobs.
+- **Found (F5, now sharper):** the NCR prints "Site Plan item 5" without its section; the site plan tab has an item 5 in both §1 and §2, so the reference is ambiguous. Fix: print section.item ("1.5"), as the check sheet does.
