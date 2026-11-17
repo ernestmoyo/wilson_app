@@ -1,0 +1,4 @@
+# Generated check sheet artifacts are compared byte for byte with the canonical JSON
+# (tools/verify-generated.mjs) and loaded into the database: always LF.
+packages/checksheets/generated/* text eol=lf
+apps/mobile/lib/generated/* text eol=lf
