@@ -207,17 +207,23 @@ List<ChecksheetTemplate> templatesFor(String? classKey) {
 /// After: only the sheets the inspection was opened on (its pins), in the
 /// set's order, so a sheet added to the class later never reaches a job in
 /// progress (17 Nov 2026, F2; the server refuses answers outside the pins).
-List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedCodes) {
-  if (pinnedCodes == null || pinnedCodes.isEmpty) return templatesFor(classKey);
+/// An open inspection with no pins (older data) shows the class set without
+/// the site plan tab, which arrived after pins did; the server refuses it there.
+List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedCodes, {bool open = false}) {
+  if (pinnedCodes == null || pinnedCodes.isEmpty) {
+    final all = templatesFor(classKey);
+    return open ? [for (final t in all) if (t.code != 'site-plan') t] : all;
+  }
   final set = (kSheetSetsByKey[classKey] ?? kSheetSetsByKey['class_6_8']!).templates;
   final ordered = [...set.where(pinnedCodes.contains), ...pinnedCodes.where((c) => !set.contains(c))];
-  return [for (final code in ordered) ?kTemplatesByCode[code]];
+  final known = [for (final code in ordered) ?kTemplatesByCode[code]];
+  // Pins this build does not know at all (a newer server): never an empty sheet.
+  return known.isEmpty ? templatesForJob(classKey, null, open: true) : known;
 }
 
 /// location | handler | cylinder for a sheet set key.
 String kindFor(String? classKey) => (kSheetSetsByKey[classKey] ?? kSheetSetsByKey['class_6_8']!).kind;
 
-int itemTotalFor(String? classKey) => templatesFor(classKey).fold(0, (n, t) => n + t.itemCount);
 
 /// Read one job from the server into a ServerJob (the site block, signatures
 /// and certificate come from the same payload).
@@ -266,7 +272,7 @@ Future<Inspection> openInspectionForJob(ApiClient api, SyncService sync, int job
       final inspections = (job.raw['inspections'] as List?) ?? const [];
       final codes = inspections.isEmpty ? null : (inspections.first as Map)['template_codes'] as List?;
       return codes?.map((c) => '$c').toList();
-    }()),
+    }(), open: ((job.raw['inspections'] as List?) ?? const []).isNotEmpty),
   )..jobId = job.jobId;
 
   // Opening the sheet from "Start site inspection" walks the job to stage 4.

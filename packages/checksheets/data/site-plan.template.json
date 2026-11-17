@@ -98,6 +98,11 @@
         "from": "Regulation | Scope | Requirement | Compliance | Comments (Site plan assessment A8:E8); Regulation | HSL or SCC | Requirements | Yes/No | Comments (SCC Site Plans A7:E7)",
         "to": "Item | Regulation | Requirement | Records | Comments",
         "reason": "mapped onto the portal's location column grid; Scope is expressed as sections, Compliance/Yes/No is the answer (B9)"
+      },
+      {
+        "where": "site-plan 2.2, 2.3, 2.4",
+        "what": "every class given its own reference (its Part's site plan paragraph where the row does not apply, answered N/A), so the verbatim cell, which cites the class 5.2 regulation 12.34 that is left out (Q3), is never printed",
+        "when": "2026-11-17"
       }
     ],
     "notImported": [
@@ -160,7 +165,9 @@
         {
           "ordinal": 1,
           "number": "1",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "PCBU name",
@@ -170,7 +177,9 @@
         {
           "ordinal": 2,
           "number": "2",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "Site address",
@@ -180,7 +189,9 @@
         {
           "ordinal": 3,
           "number": "3",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "Date and version number",
@@ -190,7 +201,9 @@
         {
           "ordinal": 4,
           "number": "4",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "Scale",
@@ -200,7 +213,9 @@
         {
           "ordinal": 5,
           "number": "5",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "North arrow",
@@ -210,7 +225,9 @@
         {
           "ordinal": 6,
           "number": "6",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "3(3)",
           "guidanceUrl": null,
           "action": "Legend/key",
@@ -220,17 +237,27 @@
         {
           "ordinal": 7,
           "number": "7",
-          "regulationRefs": ["17.80(1)(a)"],
+          "regulationRefs": [
+            "17.80(1)(a)"
+          ],
           "regulationRaw": "17.80, 10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
           "guidanceUrl": null,
           "action": "Legal boundary of the site",
           "records": "A copy of the site plan showing the legal boundary of the site, with the dimensions of what is shown in relation to that boundary",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["13.34(5)(b)"],
-            "class_2_3": ["10.26(4)(b)"],
-            "class_5_1": ["12.8(5)(b)"],
-            "class_3_2_4": ["10.26(4)(b)"]
+            "class_6_8": [
+              "13.34(5)(b)"
+            ],
+            "class_2_3": [
+              "10.26(4)(b)"
+            ],
+            "class_5_1": [
+              "12.8(5)(b)"
+            ],
+            "class_3_2_4": [
+              "10.26(4)(b)"
+            ]
           }
         }
       ]
@@ -250,10 +277,18 @@
           "records": "A copy of the site plan showing the physical position of every hazardous substance location within the workplace in relation to the legal boundary of the site",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["13.34(5)(b)(i)"],
-            "class_2_3": ["10.26(4)(b)(i)"],
-            "class_5_1": ["12.8(5)(b)(i)"],
-            "class_3_2_4": ["10.26(4)(b)(i)"]
+            "class_6_8": [
+              "13.34(5)(b)(i)"
+            ],
+            "class_2_3": [
+              "10.26(4)(b)(i)"
+            ],
+            "class_5_1": [
+              "12.8(5)(b)(i)"
+            ],
+            "class_3_2_4": [
+              "10.26(4)(b)(i)"
+            ]
           }
         },
         {
@@ -266,8 +301,18 @@
           "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_2_3": ["10.26(4)(b)(ii)"],
-            "class_3_2_4": ["10.26(4)(b)(ii)"]
+            "class_2_3": [
+              "10.26(4)(b)(ii)"
+            ],
+            "class_3_2_4": [
+              "10.26(4)(b)(ii)"
+            ],
+            "class_6_8": [
+              "13.34(5)(b)"
+            ],
+            "class_5_1": [
+              "12.8(5)(b)"
+            ]
           }
         },
         {
@@ -280,9 +325,18 @@
           "records": "A copy of the site plan showing every controlled zone within the workplace and stating its separation distances, not only its outline",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_2_3": ["10.26(4)(b)(ii)"],
-            "class_5_1": ["12.8(5)(b)(ii)"],
-            "class_3_2_4": ["10.26(4)(b)(ii)"]
+            "class_2_3": [
+              "10.26(4)(b)(ii)"
+            ],
+            "class_5_1": [
+              "12.8(5)(b)(ii)"
+            ],
+            "class_3_2_4": [
+              "10.26(4)(b)(ii)"
+            ],
+            "class_6_8": [
+              "13.34(5)(b)"
+            ]
           }
         },
         {
@@ -295,55 +349,108 @@
           "records": "A copy of the site plan stating the distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["13.34(5)(b)(ii)"]
+            "class_6_8": [
+              "13.34(5)(b)(ii)"
+            ],
+            "class_2_3": [
+              "10.26(4)(b)"
+            ],
+            "class_5_1": [
+              "12.8(5)(b)"
+            ],
+            "class_3_2_4": [
+              "10.26(4)(b)"
+            ]
           }
         },
         {
           "ordinal": 5,
           "number": "5",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "13.34(5)(b)",
           "guidanceUrl": null,
           "action": "Verify that the site plan— (a) is of the relevant place and is specific to that place; and (b) is accurate",
           "records": "A copy of the site plan of the relevant place, checked against the site as found",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["3(3)", "13.34(5)(b)"],
-            "class_2_3": ["3(3)", "10.26(4)(b)"],
-            "class_5_1": ["3(3)", "12.8(5)(b)"],
-            "class_3_2_4": ["3(3)", "10.26(4)(b)"]
+            "class_6_8": [
+              "3(3)",
+              "13.34(5)(b)"
+            ],
+            "class_2_3": [
+              "3(3)",
+              "10.26(4)(b)"
+            ],
+            "class_5_1": [
+              "3(3)",
+              "12.8(5)(b)"
+            ],
+            "class_3_2_4": [
+              "3(3)",
+              "10.26(4)(b)"
+            ]
           }
         },
         {
           "ordinal": 6,
           "number": "6",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "13.34(5)(b)",
           "guidanceUrl": null,
           "action": "Verify that the site plan includes, where relevant, elevation drawings",
           "records": "A copy of the site plan, including, where relevant, elevation drawings",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["3(3)", "13.34(5)(b)"],
-            "class_2_3": ["3(3)", "10.26(4)(b)"],
-            "class_5_1": ["3(3)", "12.8(5)(b)"],
-            "class_3_2_4": ["3(3)", "10.26(4)(b)"]
+            "class_6_8": [
+              "3(3)",
+              "13.34(5)(b)"
+            ],
+            "class_2_3": [
+              "3(3)",
+              "10.26(4)(b)"
+            ],
+            "class_5_1": [
+              "3(3)",
+              "12.8(5)(b)"
+            ],
+            "class_3_2_4": [
+              "3(3)",
+              "10.26(4)(b)"
+            ]
           }
         },
         {
           "ordinal": 7,
           "number": "7",
-          "regulationRefs": ["3(3)"],
+          "regulationRefs": [
+            "3(3)"
+          ],
           "regulationRaw": "13.34(5)(b)",
           "guidanceUrl": null,
           "action": "Verify that, if relevant, and the scale and complexity of the workplace so demand, separate drawings are provided to meet the purpose",
           "records": "A copy of the site plan, including, if relevant, and the scale and complexity of the workplace so demand, separate drawings provided to meet the purpose",
           "evidenceRequired": true,
           "regulationRefsByClass": {
-            "class_6_8": ["3(3)", "13.34(5)(b)"],
-            "class_2_3": ["3(3)", "10.26(4)(b)"],
-            "class_5_1": ["3(3)", "12.8(5)(b)"],
-            "class_3_2_4": ["3(3)", "10.26(4)(b)"]
+            "class_6_8": [
+              "3(3)",
+              "13.34(5)(b)"
+            ],
+            "class_2_3": [
+              "3(3)",
+              "10.26(4)(b)"
+            ],
+            "class_5_1": [
+              "3(3)",
+              "12.8(5)(b)"
+            ],
+            "class_3_2_4": [
+              "3(3)",
+              "10.26(4)(b)"
+            ]
           }
         }
       ]
@@ -356,7 +463,9 @@
         {
           "ordinal": 1,
           "number": "1",
-          "regulationRefs": ["17.80(1)(a)"],
+          "regulationRefs": [
+            "17.80(1)(a)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(a) if any separation distance required by these regulations extends to within 5 m of the legal boundary of the workplace, the location of that legal boundary; and",
@@ -366,7 +475,9 @@
         {
           "ordinal": 2,
           "number": "2",
-          "regulationRefs": ["17.80(1)(b)"],
+          "regulationRefs": [
+            "17.80(1)(b)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(b) every building; and",
@@ -376,7 +487,9 @@
         {
           "ordinal": 3,
           "number": "3",
-          "regulationRefs": ["17.80(1)(c)"],
+          "regulationRefs": [
+            "17.80(1)(c)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(c) every other stationary tank used to store a hazardous substance at the workplace; and",
@@ -386,7 +499,9 @@
         {
           "ordinal": 4,
           "number": "4",
-          "regulationRefs": ["17.80(1)(d)"],
+          "regulationRefs": [
+            "17.80(1)(d)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(d) every storage area for packages containing hazardous substances; and",
@@ -396,7 +511,9 @@
         {
           "ordinal": 5,
           "number": "5",
-          "regulationRefs": ["17.80(1)(e)"],
+          "regulationRefs": [
+            "17.80(1)(e)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(e) every storage area for gas cylinders; and",
@@ -406,7 +523,9 @@
         {
           "ordinal": 6,
           "number": "6",
-          "regulationRefs": ["17.80(1)(f)"],
+          "regulationRefs": [
+            "17.80(1)(f)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(f) every secondary containment system for any stationary tank that is part of the system; and",
@@ -416,7 +535,9 @@
         {
           "ordinal": 7,
           "number": "7",
-          "regulationRefs": ["17.80(1)(g)"],
+          "regulationRefs": [
+            "17.80(1)(g)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(g) all fire-fighting equipment and facilities, including firewalls and vapour barriers; and",
@@ -426,7 +547,9 @@
         {
           "ordinal": 8,
           "number": "8",
-          "regulationRefs": ["17.80(1)(h)"],
+          "regulationRefs": [
+            "17.80(1)(h)"
+          ],
           "regulationRaw": "r.17.80",
           "guidanceUrl": null,
           "action": "(h) every transfer point for a class 2.1.1 or class 3.1 substance.",

@@ -54,7 +54,7 @@ void main() {
     expect(templatesFor('handler_6').single.itemCount, 40);
     expect(templatesFor('cylinder_fern').single.itemCount, 6);
     expect(templatesFor('cylinder_un').single.itemCount, 6);
-    expect(itemTotalFor('handler_6'), 40);
+    expect(templatesFor('handler_6').fold<int>(0, (n, t) => n + t.itemCount), 40);
   });
 
   group('Handler assessment sheet', () {

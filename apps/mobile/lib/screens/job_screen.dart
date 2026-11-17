@@ -380,7 +380,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
 
   Widget _nowCard(JobRecord j) {
     final t = Theme.of(context).textTheme;
-    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes).fold<int>(0, (n, t) => n + t.itemCount));
+    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes, open: true).fold<int>(0, (n, t) => n + t.itemCount));
     final text = ProcessStage.nextAction(
       j.stage,
       kind: j.kind,
@@ -712,7 +712,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
       );
 
   Widget _siteCard(JobRecord j) {
-    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes).fold<int>(0, (n, t) => n + t.itemCount));
+    final total = j.inspectionId == null ? 0 : (j.itemsInScope ?? templatesForJob(j.classKey, j.templateCodes, open: true).fold<int>(0, (n, t) => n + t.itemCount));
     return SectionCard(
       title: 'Site and scope',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

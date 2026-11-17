@@ -20,8 +20,6 @@ export function sheetSet(classKey) {
   return catalogue.sets.find((x) => x.key === classKey) ?? null;
 }
 
-/** Tests only: a catalogue of the test's own (null restores the file). */
-export function setCatalogueForTests(c) { catalogue = c; }
 
 const known = (auth, key) => !!key && auth.authorisations.some((a) => a.key === key);
 

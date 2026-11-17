@@ -445,164 +445,164 @@ JOIN checksheet_template t ON t.id = sec.template_id
 WHERE t.code = 'ci-unrtdg-cylinder-importation' AND t.meta->>'contentHash' = '8a85ba2bfbf60a16101fd28d2e3074f5e44cb903de4035a56021f0f866a32ccf' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 
--- site-plan — 3 sections, 22 items — content 6178628044bc
+-- site-plan — 3 sections, 22 items — content d2675849f2cd
 INSERT INTO checksheet_template (code, revision, title, ps_reference, class_scope, status, meta)
 SELECT 'site-plan',
        COALESCE((SELECT max(revision) FROM checksheet_template WHERE code = 'site-plan'), 0) + 1,
-       'Site Plan', 'Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard', '{}', 'current', '{"contentHash":"6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed","sheet":{"title":"Site Plan Checklist - Hazardous Substances","evidenceColumnLabel":"Evidence Portfolio","banner":null,"columnHeaders":["Item","Regulation","Requirement","Records","Comments"],"note":null,"declaration":null,"documentControl":null,"scopeOfAuthorisation":null,"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3), 10.26(4)(b), 12.8(5)(b), 13.34(5)(b) and 17.80(1)","footer":null,"kind":"location","subjectBlockTitle":null,"subjectBlock":[],"unitBlockTitle":null,"unitBlock":null,"authorisation":null,"certificate":null},"sheetByClass":{"class_6_8":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 13.34(5)(b)"},"class_2_3":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"},"class_5_1":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 12.8(5)(b)"},"class_3_2_4":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"}}}'::jsonb
+       'Site Plan', 'Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard', '{}', 'current', '{"contentHash":"d2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554","sheet":{"title":"Site Plan Checklist - Hazardous Substances","evidenceColumnLabel":"Evidence Portfolio","banner":null,"columnHeaders":["Item","Regulation","Requirement","Records","Comments"],"note":null,"declaration":null,"documentControl":null,"scopeOfAuthorisation":null,"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3), 10.26(4)(b), 12.8(5)(b), 13.34(5)(b) and 17.80(1)","footer":null,"kind":"location","subjectBlockTitle":null,"subjectBlock":[],"unitBlockTitle":null,"unitBlock":null,"authorisation":null,"certificate":null},"sheetByClass":{"class_6_8":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 13.34(5)(b)"},"class_2_3":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"},"class_5_1":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 12.8(5)(b)"},"class_3_2_4":{"reference":"Health and Safety at Work (Hazardous Substances) Regulations 2017 rr 3(3) and 10.26(4)(b)"}}}'::jsonb
 WHERE NOT EXISTS (
-  SELECT 1 FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed'
+  SELECT 1 FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554'
 );
 UPDATE checksheet_template
    SET status = 'superseded',
-       superseded_by = (SELECT id FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed')
- WHERE code = 'site-plan' AND (meta->>'contentHash') IS DISTINCT FROM '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND status <> 'superseded';
+       superseded_by = (SELECT id FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554')
+ WHERE code = 'site-plan' AND (meta->>'contentHash') IS DISTINCT FROM 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND status <> 'superseded';
 
 INSERT INTO checksheet_section (template_id, ordinal, number, title)
 SELECT id, 1, '1', 'Common'
-FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed'
+FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554'
 ON CONFLICT (template_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 1, '1', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'PCBU name', 'A copy of the site plan showing the name of the PCBU', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 2, '2', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'Site address', 'A copy of the site plan showing the address of the site', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 3, '3', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'Date and version number', 'A copy of the site plan showing its date and version number', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 4, '4', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'Scale', 'A copy of the site plan showing the scale that enables the plan to meet its purpose, so that a person inspecting it can identify actual distances and other relevant dimensions', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 5, '5', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'North arrow', 'A copy of the site plan showing a north point accurately orientated', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 6, '6', ARRAY['3(3)']::text[], NULL, '3(3)', NULL, 'Legend/key', 'A copy of the site plan showing a legend or key that defines colours, shaded areas, symbols, abbreviations, etc.', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 7, '7', ARRAY['17.80(1)(a)']::text[], '{"class_6_8":["13.34(5)(b)"],"class_2_3":["10.26(4)(b)"],"class_5_1":["12.8(5)(b)"],"class_3_2_4":["10.26(4)(b)"]}'::jsonb, '17.80, 10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Legal boundary of the site', 'A copy of the site plan showing the legal boundary of the site, with the dimensions of what is shown in relation to that boundary', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 1
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 1
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 
 INSERT INTO checksheet_section (template_id, ordinal, number, title)
 SELECT id, 2, '2', 'Hazardous substance location'
-FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed'
+FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554'
 ON CONFLICT (template_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 1, '1', '{}', '{"class_6_8":["13.34(5)(b)(i)"],"class_2_3":["10.26(4)(b)(i)"],"class_5_1":["12.8(5)(b)(i)"],"class_3_2_4":["10.26(4)(b)(i)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Physical position of all hazardous substance locations in relation to the site boundary', 'A copy of the site plan showing the physical position of every hazardous substance location within the workplace in relation to the legal boundary of the site', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
-SELECT sec.id, 2, '2', '{}', '{"class_2_3":["10.26(4)(b)(ii)"],"class_3_2_4":["10.26(4)(b)(ii)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009', 'A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009', true
+SELECT sec.id, 2, '2', '{}', '{"class_2_3":["10.26(4)(b)(ii)"],"class_3_2_4":["10.26(4)(b)(ii)"],"class_6_8":["13.34(5)(b)"],"class_5_1":["12.8(5)(b)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009', 'A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
-SELECT sec.id, 3, '3', '{}', '{"class_2_3":["10.26(4)(b)(ii)"],"class_5_1":["12.8(5)(b)(ii)"],"class_3_2_4":["10.26(4)(b)(ii)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Separation distances/controlled zones', 'A copy of the site plan showing every controlled zone within the workplace and stating its separation distances, not only its outline', true
+SELECT sec.id, 3, '3', '{}', '{"class_2_3":["10.26(4)(b)(ii)"],"class_5_1":["12.8(5)(b)(ii)"],"class_3_2_4":["10.26(4)(b)(ii)"],"class_6_8":["13.34(5)(b)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, 'Separation distances/controlled zones', 'A copy of the site plan showing every controlled zone within the workplace and stating its separation distances, not only its outline', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
-SELECT sec.id, 4, '4', '{}', '{"class_6_8":["13.34(5)(b)(ii)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, '(Class 6&8) all distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace', 'A copy of the site plan stating the distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace', true
+SELECT sec.id, 4, '4', '{}', '{"class_6_8":["13.34(5)(b)(ii)"],"class_2_3":["10.26(4)(b)"],"class_5_1":["12.8(5)(b)"],"class_3_2_4":["10.26(4)(b)"]}'::jsonb, '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)', NULL, '(Class 6&8) all distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace', 'A copy of the site plan stating the distances from the hazardous substance location to protected places, public places, and other hazardous substance locations within the boundary of the workplace', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 5, '5', ARRAY['3(3)']::text[], '{"class_6_8":["3(3)","13.34(5)(b)"],"class_2_3":["3(3)","10.26(4)(b)"],"class_5_1":["3(3)","12.8(5)(b)"],"class_3_2_4":["3(3)","10.26(4)(b)"]}'::jsonb, '13.34(5)(b)', NULL, 'Verify that the site plan— (a) is of the relevant place and is specific to that place; and (b) is accurate', 'A copy of the site plan of the relevant place, checked against the site as found', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 6, '6', ARRAY['3(3)']::text[], '{"class_6_8":["3(3)","13.34(5)(b)"],"class_2_3":["3(3)","10.26(4)(b)"],"class_5_1":["3(3)","12.8(5)(b)"],"class_3_2_4":["3(3)","10.26(4)(b)"]}'::jsonb, '13.34(5)(b)', NULL, 'Verify that the site plan includes, where relevant, elevation drawings', 'A copy of the site plan, including, where relevant, elevation drawings', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 7, '7', ARRAY['3(3)']::text[], '{"class_6_8":["3(3)","13.34(5)(b)"],"class_2_3":["3(3)","10.26(4)(b)"],"class_5_1":["3(3)","12.8(5)(b)"],"class_3_2_4":["3(3)","10.26(4)(b)"]}'::jsonb, '13.34(5)(b)', NULL, 'Verify that, if relevant, and the scale and complexity of the workplace so demand, separate drawings are provided to meet the purpose', 'A copy of the site plan, including, if relevant, and the scale and complexity of the workplace so demand, separate drawings provided to meet the purpose', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 2
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 2
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 
 INSERT INTO checksheet_section (template_id, ordinal, number, title)
 SELECT id, 3, '3', 'Stationary container system'
-FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed'
+FROM checksheet_template WHERE code = 'site-plan' AND meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554'
 ON CONFLICT (template_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 1, '1', ARRAY['17.80(1)(a)']::text[], NULL, 'r.17.80', NULL, '(a) if any separation distance required by these regulations extends to within 5 m of the legal boundary of the workplace, the location of that legal boundary; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to the legal boundary, where any required separation distance extends to within 5 m of it', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 2, '2', ARRAY['17.80(1)(b)']::text[], NULL, 'r.17.80', NULL, '(b) every building; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to every building', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 3, '3', ARRAY['17.80(1)(c)']::text[], NULL, 'r.17.80', NULL, '(c) every other stationary tank used to store a hazardous substance at the workplace; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to every other stationary tank used to store a hazardous substance at the workplace', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 4, '4', ARRAY['17.80(1)(d)']::text[], NULL, 'r.17.80', NULL, '(d) every storage area for packages containing hazardous substances; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to every storage area for packages containing hazardous substances', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 5, '5', ARRAY['17.80(1)(e)']::text[], NULL, 'r.17.80', NULL, '(e) every storage area for gas cylinders; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to every storage area for gas cylinders', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 6, '6', ARRAY['17.80(1)(f)']::text[], NULL, 'r.17.80', NULL, '(f) every secondary containment system for any stationary tank that is part of the system; and', 'A copy of the plan of the workplace showing every secondary containment system for any stationary tank that is part of the stationary container system', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 7, '7', ARRAY['17.80(1)(g)']::text[], NULL, 'r.17.80', NULL, '(g) all fire-fighting equipment and facilities, including firewalls and vapour barriers; and', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to all fire-fighting equipment and facilities, including firewalls and vapour barriers', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 INSERT INTO checksheet_item (section_id, ordinal, number, regulation_refs, regulation_refs_by_class, regulation_raw, guidance_url, action, records, evidence_required)
 SELECT sec.id, 8, '8', ARRAY['17.80(1)(h)']::text[], NULL, 'r.17.80', NULL, '(h) every transfer point for a class 2.1.1 or class 3.1 substance.', 'A copy of the plan of the workplace showing the position of the stationary container system in relation to every transfer point for a class 2.1.1 or class 3.1 substance', true
 FROM checksheet_section sec
 JOIN checksheet_template t ON t.id = sec.template_id
-WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = '6178628044bc084c2257203a8ab3b9c5832597176830871600a62cc7c8fd56ed' AND sec.ordinal = 3
+WHERE t.code = 'site-plan' AND t.meta->>'contentHash' = 'd2675849f2cdd7d49cbe7de1620cf925baa8983810dad3ef5f399a958951d554' AND sec.ordinal = 3
 ON CONFLICT (section_id, ordinal) DO NOTHING;
 
 -- wks17-class-2-and-3-1-substances — 23 sections, 43 items — content c15df44f994e

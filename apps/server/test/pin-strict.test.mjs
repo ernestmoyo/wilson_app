@@ -78,11 +78,22 @@ await step('a code the inspection never pinned (a new tab) is refused, nothing s
   expect((await findingsOf()) === before, 'a finding was stored');
 });
 
-await step('evidence filed against an unpinned item is refused too (never silently unfiled)', async () => {
+await step('a photograph filed against an unpinned item is kept on the job, unfiled, with a warning (never lost)', async () => {
   const s = await sync([ev('evidence.attach', { jobId, inspectionId, templateCode: 'pin-strict-tab', sectionOrdinal: 1, itemOrdinal: 1,
     kind: 'photo', sha256: 'a'.repeat(64), mime: 'image/jpeg', bytes: 10, capturedByName: 'Bryan Wilson', capturedByOccupation: 'Compliance certifier',
     capturedAt: new Date().toISOString(), capturedWhere: 'Pin store' })]);
-  expect(s.body.rejected.length === 1, JSON.stringify(s.body));
+  const a = s.body.applied?.[0]?.result;
+  expect(a && a.findingId == null && /not filed/.test(a.warning ?? ''), JSON.stringify(s.body));
+});
+
+await step('an inspection with no pins (older data) never resolves onto the site plan tab', async () => {
+  const c = await api.post('/api/jobs').set(H).send({ client: { legalName: 'Pin Strict Old Limited' }, site: { address: '2 Pin Road' }, location: { name: 'Old store' }, classKey: 'class_6_8' });
+  const o = await sync([ev('inspection.open', { jobId: c.body.jobId, hsLocationId: c.body.hsLocationId, equipmentUsed: 'iPad' })]);
+  const old = o.body.applied[0].result.inspectionId;
+  const s = await sync([ev('finding.upsert', { inspectionId: old, templateCode: 'site-plan', sectionOrdinal: 1, itemOrdinal: 1, status: 'compliant' })]);
+  expect(s.body.rejected.length === 1 && /site-plan/.test(s.body.rejected[0].reason), JSON.stringify(s.body));
+  const g = await sync([ev('finding.upsert', { inspectionId: old, templateCode: CLASS68, sectionOrdinal: 1, itemOrdinal: 1, status: 'compliant' })]);
+  expect(g.body.applied.length === 1, `an old inspection still records on its class sheet: ${JSON.stringify(g.body.rejected)}`);
 });
 
 await step('the job payload names the pinned codes (what the app shows)', async () => {

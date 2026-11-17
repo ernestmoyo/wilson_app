@@ -1228,6 +1228,12 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
               ],
               "class_3_2_4": [
                 "10.26(4)(b)(ii)"
+              ],
+              "class_6_8": [
+                "13.34(5)(b)"
+              ],
+              "class_5_1": [
+                "12.8(5)(b)"
               ]
             },
             "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
@@ -1249,6 +1255,9 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
               ],
               "class_3_2_4": [
                 "10.26(4)(b)(ii)"
+              ],
+              "class_6_8": [
+                "13.34(5)(b)"
               ]
             },
             "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
@@ -1264,6 +1273,15 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
             "regulationRefsByClass": {
               "class_6_8": [
                 "13.34(5)(b)(ii)"
+              ],
+              "class_2_3": [
+                "10.26(4)(b)"
+              ],
+              "class_5_1": [
+                "12.8(5)(b)"
+              ],
+              "class_3_2_4": [
+                "10.26(4)(b)"
               ]
             },
             "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",

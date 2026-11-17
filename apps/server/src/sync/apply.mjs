@@ -63,6 +63,10 @@ async function resolveItemId(db, inspectionId, templateCode, sectionOrdinal, ite
         : `${templateCode} is not one of the check sheets this inspection was opened on: nothing was recorded`);
     }
   }
+  // No pins (older data): never onto a sheet that arrived after pins did.
+  if (inspectionId != null && templateCode === 'site-plan') {
+    throw reject('site-plan is not one of the check sheets this inspection was opened on: nothing was recorded');
+  }
   const r = await db.query(
     `SELECT i.id
      FROM checksheet_item i
@@ -169,6 +173,9 @@ const handlers = {
 
   /** Record or update the result against one item. IPS 21(1)(c),(e),(f). */
   async 'finding.upsert'(db, p, ctx) {
+    // A move onto a new sheet (inspection.add_template) holds this row FOR
+    // UPDATE: an answer waits for it, then sees what the move left out.
+    if (p.inspectionId != null) await db.query(`SELECT 1 FROM inspection WHERE id = $1 FOR SHARE`, [p.inspectionId]);
     let itemId = null;
     if (p.templateCode) {
       itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal);
@@ -247,8 +254,12 @@ const handlers = {
       if (p.inspectionId && Number(own.rows[0].inspection_id) !== Number(p.inspectionId)) throw reject(`finding ${p.findingId} is not in inspection ${p.inspectionId}`);
     }
     let findingId = p.findingId ?? null;
+    let warning = null;
     if (!findingId && p.templateCode && p.inspectionId) {
-      const itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal);
+      // An item outside the inspection's sheets: the photograph is still kept
+      // on the job (unfiled), never refused and lost (17 Nov 2026).
+      const itemId = await resolveItemId(db, p.inspectionId, p.templateCode, p.sectionOrdinal, p.itemOrdinal)
+        .catch((e) => { if (e.code !== '22P02') throw e; warning = `kept on the job but not filed against an item: ${e.message}`; return null; });
       if (itemId) {
         const f = await db.query(
           `SELECT id FROM finding WHERE inspection_id = $1 AND item_id = $2`,
@@ -289,7 +300,7 @@ const handlers = {
        // "Bund wall north" (Tatenda, 17 Nov 2026): the name the file goes by.
        evidenceLabel(p.label)]
     );
-    return { evidenceId: r.rows[0].id, findingId, ...(prior ? { supersedesId: prior.id, version: Number(prior.version) + 1 } : {}) };
+    return { evidenceId: r.rows[0].id, findingId, ...(warning ? { warning } : {}), ...(prior ? { supersedesId: prior.id, version: Number(prior.version) + 1 } : {}) };
   },
 
   /**
@@ -667,7 +678,7 @@ export async function planAddTemplate(db, inspectionId, code) {
   if (inspectionId == null) throw reject('inspectionId is required');
   const i = await db.query(
     `SELECT i.job_id, j.class_key, EXISTS (SELECT 1 FROM certificate c WHERE c.job_id = i.job_id) AS issued
-     FROM inspection i JOIN job j ON j.id = i.job_id WHERE i.id = $1`, [inspectionId]);
+     FROM inspection i JOIN job j ON j.id = i.job_id WHERE i.id = $1 FOR UPDATE OF i`, [inspectionId]);
   if (!i.rows.length) throw reject(`inspection ${inspectionId} not found`);
   const { job_id: jobId, class_key: classKey, issued } = i.rows[0];
   if (issued) throw reject('the certificate for this job has issued: its check sheets stay as they were');
