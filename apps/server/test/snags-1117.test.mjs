@@ -185,6 +185,13 @@ await step('non-compliance.pdf downloads as a named PDF with the reason and the 
   }
 });
 
+await step('the NCR names each item by section and item (7.1), as the check sheet does, in the HTML and the PDF', async () => {
+  const h = await api.get(`/api/jobs/${jobId}/non-compliance.html`).set(cert.h);
+  expect(/item 7\.1\b/.test(h.text), 'HTML lacks "item 7.1"');
+  const p = await api.get(`/api/jobs/${jobId}/non-compliance.pdf`).set(cert.h).buffer(true).parse(binary);
+  expect(pdfText(p.body).includes('item 7.1'), 'PDF lacks "item 7.1"');
+});
+
 await step('the ZIP carries the NCR as a PDF beside the HTML', async () => {
   const r = await api.get(`/api/jobs/${jobId}/bundle.zip`).set(cert.h).buffer(true).parse(binary);
   expect(r.status === 200, `${r.status}`);

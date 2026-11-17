@@ -1444,7 +1444,12 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       WHERE j.id = $1`, [id]);
     if (!j.rows.length) return null;
     const items = await db.query(`
-      SELECT t.title AS sheet, COALESCE(ci.number, ci.ordinal::text) AS number, ci.action, ci.regulation_raw AS regulation,
+      -- Section and item (7.1), as the check sheet shows it: a sheet with an item 5
+      -- in two sections (the site plan tab) is never ambiguous (17 Nov 2026).
+      SELECT t.title AS sheet,
+             CASE WHEN ci.number LIKE '%.%' THEN ci.number
+                  ELSE COALESCE(cs.number, cs.ordinal::text) || '.' || COALESCE(ci.number, ci.ordinal::text) END AS number,
+             ci.action, ci.regulation_raw AS regulation,
              f.id AS finding_id, f.failure_reason AS reason, f.comment
       FROM finding f JOIN inspection ins ON ins.id = f.inspection_id
       JOIN checksheet_item ci ON ci.id = f.item_id JOIN checksheet_section cs ON cs.id = ci.section_id
