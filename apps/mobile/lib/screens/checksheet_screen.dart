@@ -51,6 +51,7 @@ class ChecksheetScreen extends StatefulWidget {
     if (t.code.contains('handler')) return 'Handler assessment';
     if (t.code.contains('fern')) return 'Cylinders (FERN)';
     if (t.code.contains('unrtdg')) return 'UN cylinders';
+    if (t.code == 'scs-process-containers') return 'Process container';
     return t.title;
   }
 

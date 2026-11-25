@@ -1,0 +1,1031 @@
+{
+  "code": "scs-process-containers",
+  "title": "Process container compliance check sheet",
+  "psReference": "HSW (Hazardous Substances) Regulations 2017 Part 17; Schedule 1 cl 41-50; SWI-17; SWI-18; IPS 2019",
+  "classScope": [],
+  "revision": 1,
+  "effectiveFrom": "2026-11-25",
+  "supersededBy": null,
+  "status": "current",
+  "source": {
+    "workbook": "wilson_process_containers/packages/checksheets/data/scs-process-containers.source.json (r1)",
+    "sheet": "generated/scs-process-containers.template.json",
+    "extractedAt": "2026-11-25T00:00:00.000Z",
+    "extractorVersion": "r1 build.mjs 1",
+    "note": "Sections and items are the r1 sheet verbatim (Tatenda 23 Nov 2026: use r1). Sheet wording from the 17 Nov draft (drafts/). The four stationary-tank rows of T025 are not carried (docs/20261124-tatenda-standard). Bryan 25 Nov: will certify on \"unknown — estimated\" nameplate data (B-15).",
+    "corrections": [
+      {
+        "where": "A-25 action",
+        "from": "[All process containers] Only for class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C substances. A hazardous area must be established at the place in accordance with AS/NZS 60079.10.1:2009 (where the standard's threshold is met) or a relevant SWI, and the likelihood of unintended ignition must be reduced. Verify: Cross-check that the hazardous area classification covers the process container (open surfaces, vents, overflow, sample points) and that equipment in the zones is rated. Assessed in full on the location check sheet.",
+        "to": "[All process containers] Only for class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C substances. A hazardous area must be established at the place in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022, or, where Schedule 1 clause 56 of the Regulations applies, AS/NZS 60079.10.1:2009 (where the standard's threshold is met) or a relevant SWI, and the likelihood of unintended ignition must be reduced. Verify: Cross-check that the hazardous area classification covers the process container (open surfaces, vents, overflow, sample points) and that equipment in the zones is rated. Assessed in full on the location check sheet.",
+        "reason": "Reg 10.6(1)(a) replaced 30 July 2026 by SL 2026/207 (2022 edition); 2009 kept for areas established before 30 July 2029 by Schedule 1 cl 56"
+      }
+    ]
+  },
+  "sheet": {
+    "kind": "container",
+    "title": "Check sheet: Stationary container system that includes a process container (Part 17, HSW (Hazardous Substances) Regulations 2017)",
+    "evidenceColumnLabel": "Evidence Portfolio",
+    "banner": "Part A applies to every process container; Part B only to pre-2006 (existing) systems; Part C is the certification outcome",
+    "columnHeaders": [
+      "Item",
+      "Regulation",
+      "Requirement and verification",
+      "Records",
+      "Comments"
+    ],
+    "subjectBlockTitle": "Details of PCBU and Process Container",
+    "subjectBlock": [
+      {
+        "label": "Legal Entity Name"
+      },
+      {
+        "label": "Trading as Name"
+      },
+      {
+        "label": "Site / Location Address"
+      },
+      {
+        "label": "Postal Address"
+      },
+      {
+        "label": "Business Phone Number"
+      },
+      {
+        "label": "Business Email Address"
+      },
+      {
+        "label": "NZBN"
+      },
+      {
+        "label": "Manager Name"
+      },
+      {
+        "label": "Direct Dial Number and/or Mobile Number"
+      },
+      {
+        "label": "Container ID / Name"
+      },
+      {
+        "label": "Container Type",
+        "options": [
+          "Mixing vessel",
+          "Reactor",
+          "Distillation column",
+          "Drier",
+          "Dip tank",
+          "Vat",
+          "Other"
+        ]
+      },
+      {
+        "label": "Configuration (open / closed, above / below ground, fixed / movable)"
+      },
+      {
+        "label": "Water Capacity (L)"
+      },
+      {
+        "label": "Open Containers: Area Exposed to Air (m²)"
+      },
+      {
+        "label": "Hazardous Substance(s), HSNO Classifications and Approval Numbers"
+      },
+      {
+        "label": "Operating Pressure and Temperature Range"
+      },
+      {
+        "label": "Design Code / Standard / SWI"
+      },
+      {
+        "label": "Year of Manufacture"
+      },
+      {
+        "label": "Materials of Construction"
+      },
+      {
+        "label": "PECPR 1999 Certificate of Inspection (number and expiry)"
+      },
+      {
+        "label": "Secondary Containment (capacity, shared with what)"
+      },
+      {
+        "label": "Other Elements in the System (tank, dispenser, vapouriser, burner)"
+      },
+      {
+        "label": "In Service Before 1 July 2006 (evidence)"
+      },
+      {
+        "label": "WorkSafe Compliance Plan (reference, approval date, expiry)"
+      },
+      {
+        "label": "Previous Certificate (number, issuer, expiry)"
+      }
+    ],
+    "unitBlockTitle": null,
+    "unitBlock": null,
+    "note": "NB: Non compliances are in red",
+    "declaration": "I verify that I have examined the evidence and conducted the compliance audit as per Regulation 17.91 of the Health and Safety at Work (Hazardous Substances) Regulations 2017. All photographs in the report were personally taken by me at the specified site on the date of the report, unless stated otherwise within the report (IPS Clause 21(4)).Please note that this audit utilized an iPad and tape measure, with appropriate personal protective equipment worn on-site (IPS Clause 21(1)(d)).The issuance of a compliance certificate has been validated through inquiry, inspection, assessment, or examination, as detailed in this report (IPS Clause 21(1)(e)). In accordance with r.6.22(2) and IPS Clause 23(1), I affirm that I have assessed and found no conflict of interest or reasonably foreseeable conflict of interest in performing my duties as a compliance certifier/proxy. Site Assessor confirmation (Digital signature) IPS Clause 21(5)",
+    "documentControl": {
+      "Owner": "BW",
+      "Revision": "1",
+      "Status": "Current",
+      "Date of last revision": "2026-11-25"
+    },
+    "scopeOfAuthorisation": {
+      "heading": "Scope of Authorisation",
+      "text": "Process Containers: Stationary container systems that include process containers [Regulation 17.91(2)(e), Health and Safety at Work (Hazardous Substances) Regulations 2017]",
+      "confirmation": "I can confirm that I have checked that the certification process has been carried within my scope of authorisation. Site Assessor confirmation (Digital signature) IPS Clause 21(5)"
+    },
+    "reference": "HSW (HS) Regulations of 2017; Health and Safety at Work (Hazardous Substances—Validity Periods of Compliance Certificates for Stationary Container Systems) Safe Work Instrument 2018",
+    "footer": "Section 1/1",
+    "authorisation": "scs-process-containers",
+    "certificate": {
+      "documentTitle": "COMPLIANCE CERTIFICATE\nStationary Container System: Process Container\nIssued in accordance with regulations 6.23, 17.91 and 17.97 of the Health and Safety at Work (Hazardous Substances) Regulations 2017",
+      "certifiesThat": "This certificate certifies that the stationary container system that includes the process container described below meets the requirements prescribed in regulation 17.91(2)(e)",
+      "fields": [
+        "Unique Register Number",
+        "Certificate Number",
+        "Legal Entity Name",
+        "Container ID / Name",
+        "Site / Location Address",
+        "Water Capacity (L)",
+        "Hazardous Substance(s), HSNO Classifications and Approval Numbers",
+        "Design Code / Standard / SWI",
+        "Year of Manufacture"
+      ],
+      "dateLabels": [
+        "Issued Date",
+        "Expiry date"
+      ],
+      "signature": [
+        "Bryan Wilson",
+        "Worksafe Authorised Compliance Certifier (TST100250)",
+        "Issued by an individual compliance certifier authorised by WorkSafe under regulation 6.8."
+      ]
+    }
+  },
+  "sections": [
+    {
+      "ordinal": 1,
+      "number": "S1",
+      "title": "SCREENING AND SCOPE — Is it a process container under Part 17?",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "S-01",
+          "regulationRefs": [
+            "r 3 \"process container\"",
+            "r 3 \"stationary container system\""
+          ],
+          "regulationRaw": "r 3 \"process container\"; r 3 \"stationary container system\"",
+          "guidanceUrl": null,
+          "action": "[All process containers] A process container is a stationary container, standing alone or part of a stationary container system, that contains (or is intended to contain) a hazardous substance in the course of manufacture or use of the substance — for example a mixing container, reaction vessel, distillation column, drier or dip tank. Verify: Confirm the container processes the substance (mixes, reacts, distils, dries, dips, treats) rather than stores it. A container that only stores is a stationary tank (use the tank check sheet). Packages, IBCs and transportable containers are not process containers.",
+          "records": "Process description or P&ID showing the container's function; Photograph of the container in place; Substance list for the process",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "S-02",
+          "regulationRefs": [
+            "17.1(2)(b)",
+            "17.1(2)(c)",
+            "17.1(2)(d)"
+          ],
+          "regulationRaw": "r 17.1(2)(b); r 17.1(2)(c); r 17.1(2)(d)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Part 17 does not apply to a process container that is required to comply with the Pressure Equipment, Cranes, and Passenger Ropeways Regulations 1999 (PECPR) AND is constructed of fire-resistant material; nor to a system only intended to contain solids, or only class 6.1E, 6.3A, 6.3B or 6.4A substances with no other classification; nor to a system forming an integral part of a refrigerating unit. Verify: Test each exclusion. If one applies, record which and why, mark the rest of the sheet N/A and do not issue a Part 17 certificate. Both PECPR and fire-resistant material are needed for the (2)(b) exclusion.",
+          "records": "PECPR registration / certificate of inspection (if claimed); Material of construction record (fire resistance); SDS section 2 / HSNO classification of every substance",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "S-03",
+          "regulationRefs": [
+            "17.1(3)(a)",
+            "17.1(3)(b)"
+          ],
+          "regulationRaw": "r 17.1(3)(a); r 17.1(3)(b)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Part 17 applies from each point where the substance enters the stationary container system up to each point where it enters another container controlled under the Regulations, a Gas Act distribution system, a pipeline under the Pipelines Regulations 1999, or a vehicle/ship/aircraft fuel or transport system. Verify: Mark the system boundary — entry points, exit points, and every item of associated equipment, pipework and fittings inside it. Everything inside the boundary is assessed on this sheet.",
+          "records": "Marked-up P&ID or sketch showing the system boundary; List of equipment, pipework and fittings inside the boundary",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 2,
+      "number": "S2",
+      "title": "SCREENING AND SCOPE — Certificate, authorisation and routing",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "S-04",
+          "regulationRefs": [
+            "17.90(1)",
+            "17.90(2)(b)",
+            "17.90(3)"
+          ],
+          "regulationRaw": "r 17.90(1); r 17.90(2)(b); r 17.90(3)",
+          "guidanceUrl": null,
+          "action": "[All process containers] A hazardous substance must not be put into the system unless it is certified, where the system includes a process container that is: below ground (any hazardous substance); or contains a hazardous gas with a water capacity greater than 250 L; or contains a hazardous liquid with a water capacity greater than 1,000 L. This does not apply to LPG. Verify: Record the water capacity and phase. If none of the triggers apply, a certificate is not required — the sheet may still be used as an assurance assessment, but say so on the report.",
+          "records": "Nameplate photograph or drawing showing water capacity; Capacity calculation where no nameplate; SDS showing physical state of the substance",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "S-05",
+          "regulationRefs": [
+            "6.22(1)",
+            "6.22(2)",
+            "6.22(3)"
+          ],
+          "regulationRaw": "r 6.22(1); r 6.22(2); r 6.22(3)",
+          "guidanceUrl": null,
+          "action": "[All process containers] A certificate may be issued only within the scope of the certifier's authorisation, and not by a certifier who is or has been responsible for, or has a financial interest in, the design, planning or construction of the thing being certified. Verify: Confirm the matter is within TST100250's stationary container systems scope (process containers, r 17.91(2)(e)). Out of scope: separate design certification, fabricator certification, vapourisers, burners, installations burning class 3.1, ship-to-tank transfer lines. Record a declaration of independence.",
+          "records": "WorkSafe register extract showing current scope; Signed independence declaration for this job",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "S-06",
+          "regulationRefs": [
+            "17.91(2)(b)",
+            "17.91(2)(f)",
+            "17.91(2)(g)",
+            "17.91(2)(h)",
+            "17.91(2)(m)"
+          ],
+          "regulationRaw": "r 17.91(2)(b); r 17.91(2)(f); r 17.91(2)(g); r 17.91(2)(h); r 17.91(2)(m)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Where the system also includes a stationary tank, vapouriser, subpart 11 installation, burner or dispenser, the certificate must also cover those elements against their own requirements. Verify: List every other element in the system. Assess stationary tanks and dispensers on their own check sheets; anything outside the certifier's scope (vapourisers, burners, subpart 11) needs another certifier — record who.",
+          "records": "System element list; Reference to the other check sheets / certificates used",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "S-07",
+          "regulationRefs": [
+            "17.2",
+            "17.89(a)",
+            "17.89(b)"
+          ],
+          "regulationRaw": "r 17.2; r 17.89(a); r 17.89(b)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Route the assessment: an existing (pre-1 July 2006) system also completes Part B; a system with a previous certificate checks whether that certificate became invalid (repair or alteration other than minor, replacement, relocation, change of service). Verify: Answer: (1) Was this system in service, or under construction to its design, before 1 July 2006? If yes, complete Part B. (2) Is there a previous certificate? If yes, complete A-23. Everyone completes Part A.",
+          "records": "Answers recorded on the cover sheet; Previous certificate copy (if any)",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 3,
+      "number": "A1",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Design, construction and materials",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-01",
+          "regulationRefs": [
+            "17.3(b)",
+            "17.4(1)"
+          ],
+          "regulationRaw": "r 17.3(b); r 17.4(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] All parts of the system must be designed, constructed, installed, operated, maintained, inspected, tested and repaired so that it contains the substance (including any diluent or desensitising agent) without leakage under all likely operating temperatures, pressures, stresses and loadings (including seismic and wind) and environmental conditions — judged by accepted engineering principles and practice. Verify: Identify the design basis. Compare design pressure and temperature with the operating envelope. Inspect foundations, supports and anchorage for seismic restraint. Walk the container: no leaks, weeps, staining, corrosion, bulging, cracked welds or damaged linings.",
+          "records": "Design data sheet / drawings / manufacturer's data; Operating pressure and temperature range (process records); Seismic restraint or anchorage detail, or engineer's statement; Dated photographs of shell, welds/joints, supports and base",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-02",
+          "regulationRefs": [
+            "17.4(2)(a)"
+          ],
+          "regulationRaw": "r 17.4(2)(a)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Parts in contact with the substance must be able to contain it in the environmental conditions and temperature range the system is designed for, or that the substance itself requires. Verify: Check the design temperature range against heating/cooling duty and any storage conditions on the SDS (e.g. keep below a set temperature, keep from freezing). Check heating/cooling controls and alarms.",
+          "records": "Design temperature range; SDS section 7 (handling and storage conditions); Temperature control / alarm records",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-03",
+          "regulationRefs": [
+            "17.4(2)(b)",
+            "17.91(2)(a)(ii)"
+          ],
+          "regulationRaw": "r 17.4(2)(b); r 17.91(2)(a)(ii)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Materials used in construction, maintenance or repair must not react with the substance, or interact so as to significantly affect or weaken the system; the system must be constructed of materials compatible with every substance it is likely to contain. Verify: For each substance on the certificate, check shell, lining, gaskets, seals, hoses and sight glass against the SDS and a chemical resistance reference. Look for signs of attack (softening, swelling, pitting).",
+          "records": "Materials of construction list (shell, lining, gaskets, seals, sight glass, hoses); SDS sections 7 and 10 for each substance; Chemical resistance chart or manufacturer's compatibility confirmation",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "A-04",
+          "regulationRefs": [
+            "17.43(1)(a)",
+            "17.43(1)(b)",
+            "17.43(2)"
+          ],
+          "regulationRaw": "r 17.43(1)(a); r 17.43(1)(b); r 17.43(2)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only if the container holds a class 2.1.1, 3.1A, 3.1B or 3.1C substance. The process container, its associated equipment, and any structure supporting them must be made from fire-resistant material. Verify: Check shell, associated equipment (e.g. pumps, filters, level gauges) and supports. Plastic or GRP vessels, plastic sight tubes, and timber or unprotected light-gauge supports are non-compliant.",
+          "records": "Material specification for container, equipment and supports; Photographs of container, equipment and supporting structure; Fire-protection rating of supports (if coated)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "A-05",
+          "regulationRefs": [
+            "17.97(1)(a)",
+            "17.97(1)(c)",
+            "17.97(1)(e)",
+            "17.97(1)(f)"
+          ],
+          "regulationRaw": "r 17.97(1)(a); r 17.97(1)(c); r 17.97(1)(e); r 17.97(1)(f)",
+          "guidanceUrl": null,
+          "action": "[All process containers] The certificate must carry an identifier linking the container to it, the certified capacity, the design code/standard/SWI, and the year of manufacture — so these must be established at the assessment. Verify: Confirm a durable identifier on or at the container that matches the asset register. Record capacity, design code and year of manufacture from the nameplate or records. Where unknown, record \"unknown — estimated\" with the basis of the estimate.",
+          "records": "Nameplate photograph; Identifier tag photograph; Asset register entry; Basis of any estimate (e.g. invoices, site history)",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 4,
+      "number": "A2",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Level indication, filling and overflow",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-06",
+          "regulationRefs": [
+            "17.44(1)"
+          ],
+          "regulationRaw": "r 17.44(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only if the container or its equipment has a liquid level indicator. A liquid level indicator that is part of the process container or its equipment must be designed, constructed and installed to resist the heat and impact it may be subjected to in any reasonably foreseeable operating condition. Verify: Identify the indicator type. Check it is rated for process temperature, guarded where it could be struck, and undamaged.",
+          "records": "Indicator make/model and rating; Photograph showing guarding and condition",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-07",
+          "regulationRefs": [
+            "17.44(2)(a)",
+            "17.44(2)(b)"
+          ],
+          "regulationRaw": "r 17.44(2)(a); r 17.44(2)(b)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only if the level indicator is a sight glass. If the container is in a secondary containment system, the sight glass must be located within that system; otherwise the sight glass must be installed so that it can be isolated from the container. Verify: If bunded: confirm the sight glass is inside the bund. If not bunded: confirm isolation valves top and bottom, operable, and closed when not reading if that is the site rule.",
+          "records": "Photograph of sight glass with isolation valves; Photograph showing sight glass position relative to the bund",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-08",
+          "regulationRefs": [
+            "17.45(1)"
+          ],
+          "regulationRaw": "r 17.45(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only for open process containers. An open process container must not be filled to a level less than 150 mm from the top of the container. Verify: Measure freeboard at normal working level. Check there is a marked maximum level and a fill control (metered batch, high-level switch, procedure) that keeps 150 mm freeboard including displacement from parts or product dipped in.",
+          "records": "Photograph of maximum fill mark / measured freeboard; Filling or batch procedure; High-level alarm test record (if fitted)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "A-09",
+          "regulationRefs": [
+            "17.46(1)(a)",
+            "17.46(1)(b)",
+            "17.46(2)"
+          ],
+          "regulationRaw": "r 17.46(1)(a); r 17.46(1)(b); r 17.46(2)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only for open process containers with substance surface area exposed to air of more than 1 m², or capacity of more than 750 L. An open process container whose exposed surface area is more than 1 m², or whose capacity is more than 750 L, must have an overflow provision that discharges overflow into a safe location. Verify: Confirm the overflow exists, is unobstructed, sized for the fill rate, and discharges to a safe location (secondary containment, sump or process drain) — not to stormwater, near ignition sources, or where incompatible substances could mix.",
+          "records": "Drawing or photograph of overflow and discharge point; Statement of where overflow goes and why it is safe",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 5,
+      "number": "A3",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Pipework, fittings and equipment",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-10",
+          "regulationRefs": [
+            "17.72(1)",
+            "17.72(2)"
+          ],
+          "regulationRaw": "r 17.72(1); r 17.72(2)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Pipework in the system (not under the Pipelines Regulations 1999 or the Gas (Safety and Measurement) Regulations 2010) must be designed, constructed, installed, operated, inspected, tested and maintained to be suitable for all reasonably foreseeable working pressures, temperatures and structural stresses. Verify: Check pipe material, rating/schedule and joints against operating conditions. Check supports, flexibility for thermal movement and vibration, and protection from impact. Look for leaks and corrosion.",
+          "records": "Piping specification (material, rating, schedule); P&ID / isometrics; Photographs of supports and joints; Pressure/leak test record",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-11",
+          "regulationRefs": [
+            "17.72(3)(c)"
+          ],
+          "regulationRaw": "r 17.72(3)(c)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Process pipelines (pipework connected to the process container and used to transfer the substance in or out, including fuel and lubricating lines) must be designed, constructed and installed to ASME B31.3:2016, ASME B31.4:2016, AS 2885.1-2012, PECPR as if pressure piping, or a relevant SWI. Verify: Identify which standard the process pipelines were built to and check fabrication and test records support it.",
+          "records": "Design standard statement for process pipelines; Weld / fabrication records; Hydrostatic or pressure test certificate",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-12",
+          "regulationRefs": [
+            "17.72(3)(d)"
+          ],
+          "regulationRaw": "r 17.72(3)(d)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Process pipelines must be operated, inspected, tested and maintained to API 570:2016, AS 2885.3-2012, PECPR as if pressure piping, or a relevant SWI. Verify: Check there is an inspection and test plan for process pipelines, that it follows one of those routes, and that the inspections are up to date.",
+          "records": "Piping inspection and test plan; Latest inspection report / thickness readings; Leak check records",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "A-13",
+          "regulationRefs": [
+            "17.72(3)(a)",
+            "17.72(3)(b)"
+          ],
+          "regulationRaw": "r 17.72(3)(a); r 17.72(3)(b)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only if the system includes transfer lines. Transfer lines must be designed, constructed and installed to ASME B31.4:2016, AS 2885.1-2012, PECPR as if pressure piping, UPSS sections 13–14 or UL 971 (underground petroleum), or a relevant SWI; and operated, inspected, tested and maintained to AS 2885.3-2012, PECPR, UPSS section 14, or a relevant SWI. Verify: Identify transfer lines inside the boundary and check design and in-service regime as for process pipelines.",
+          "records": "Transfer line design standard statement; Transfer line inspection and test records",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "A-14",
+          "regulationRefs": [
+            "17.72(4)",
+            "17.91(6)"
+          ],
+          "regulationRaw": "r 17.72(4); r 17.91(6)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only if pipework is subject to PECPR 1999. Pipework required to comply with PECPR need not meet r 17.72(3), except transfer lines (operated and maintained under r 17.72(3)(b), and UPSS for underground petroleum). Pipework with a current PECPR certificate of inspection is taken to meet the pipework design and in-service requirements of r 17.91(2)(i). Verify: Sight the current certificate of inspection, check it covers this pipework and has not expired.",
+          "records": "Current PECPR certificate of inspection (number, scope, expiry)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 6,
+          "number": "A-15",
+          "regulationRefs": [
+            "17.87(1)"
+          ],
+          "regulationRaw": "r 17.87(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] All equipment forming part of the system (e.g. pumps, agitators, heaters/coolers, vent condensers, valves, instruments) must be repaired, inspected, tested and maintained so it continues to comply with the requirements it was designed, constructed and installed to. Verify: Check the maintenance schedule covers the equipment in the boundary and that recent work orders and calibrations are complete.",
+          "records": "Maintenance schedule; Recent work orders; Instrument calibration / alarm function test records",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 6,
+      "number": "A4",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Secondary containment",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-16",
+          "regulationRefs": [
+            "17.99(1)",
+            "17.99(2)",
+            "17.99(5)",
+            "17.99(6)"
+          ],
+          "regulationRaw": "r 17.99(1); r 17.99(2); r 17.99(5); r 17.99(6)",
+          "guidanceUrl": null,
+          "action": "[All process containers] A place where stationary container systems are located and pooling substances are present above the quantities in Schedule 9 table 9, Schedule 10 table 5, Schedule 11 table 7 or the Schedule 16 table must have a secondary containment system. Substance in pipework is not counted. Listed exceptions apply (ports ≤ 72 h, small fuel quantities, farms). Verify: Total the pooling substances at the place by class against the relevant schedule threshold. Record whether secondary containment is required and whether an exception applies.",
+          "records": "Inventory of pooling substances at the place; Threshold calculation against the schedule table",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-17",
+          "regulationRefs": [
+            "17.100(1)",
+            "17.100(2)",
+            "17.100(3)"
+          ],
+          "regulationRaw": "r 17.100(1); r 17.100(2); r 17.100(3)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only where secondary containment is required and the containers are above ground. Where one or more above-ground stationary containers is at least 250 L, the secondary containment capacity must be at least 110 % of the largest container. Containers connected so that leakage from one empties another count as one container of their combined capacity. A lower capacity applies only with WorkSafe approval or under a relevant SWI. Verify: Measure the bund and calculate net capacity (deduct plinths, equipment and other containers below the bund wall height). Compare with 110 % of the largest (or combined connected) container.",
+          "records": "Bund dimension survey and capacity calculation; WorkSafe reduced-capacity approval (if relied on); Photographs of bund walls and floor",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-18",
+          "regulationRefs": [
+            "17.101(1)"
+          ],
+          "regulationRaw": "r 17.101(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only for below-ground process containers. Where pooling substances are held in below-ground stationary containers, the secondary containment system must have a capacity at least equal to the total pooling potential. Verify: Identify the form of secondary containment (double wall, liner, pit) and confirm its capacity against the total pooling potential. Check interstitial / leak monitoring is in place.",
+          "records": "Secondary containment design details; Capacity calculation; Leak / interstitial monitoring records",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "A-19",
+          "regulationRefs": [
+            "17.99(4)(a)",
+            "17.99(4)(c)",
+            "17.99(4)(d)"
+          ],
+          "regulationRaw": "r 17.99(4)(a); r 17.99(4)(c); r 17.99(4)(d)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only where secondary containment is required. Controls for the secondary containment system must exclude ignition energy for flammable substances and organic peroxides, prevent people being directly exposed to corrosive or toxic substances, and prevent retained substances being contaminated by incompatible substances or materials. Verify: Check for ignition sources in the bund, the bund drain is closed/locked, rainwater is managed, incompatible substances are not sharing the bund, and access to corrosive/toxic spill areas is controlled.",
+          "records": "Photographs of bund interior and drain valve; Bund drainage procedure / log; Incompatibility check of substances sharing the bund",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 7,
+      "number": "A5",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Labelling",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-20",
+          "regulationRefs": [
+            "2.4(1)(a)",
+            "2.4(1)(b)",
+            "2.4(1)(c)"
+          ],
+          "regulationRaw": "r 2.4(1)(a); r 2.4(1)(b); r 2.4(1)(c)",
+          "guidanceUrl": null,
+          "action": "[All process containers] On or near a process container with a hazardous substance inside it there must be a label with the product or chemical name, a hazard pictogram and hazard statement consistent with the correct classification, and — for explosive, flammable or oxidising substances or organic peroxides — the steps to prevent unintended explosion, ignition, combustion, acceleration of a fire or thermal decomposition. Verify: Read the label against the current SDS classification. Check it is legible, durable, and on or near the container where people working at it can see it.",
+          "records": "Photograph of label in position; SDS section 2 for comparison",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 8,
+      "number": "A6",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Maintenance, repair, change and records",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-21",
+          "regulationRefs": [
+            "17.88(1)"
+          ],
+          "regulationRaw": "r 17.88(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] The process container must be repaired, altered, maintained, inspected and tested so it continues to comply with the Part 17 requirements it was designed, constructed and installed to. Verify: Check there is an inspection and test regime for the container (external and internal inspection, thickness measurement, lining inspection, as the design and service need), that inspections are current, and findings were closed out.",
+          "records": "Container inspection and test plan; Last inspection report; Thickness (UT) survey or NDT results; Repair records with sign-off",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-22",
+          "regulationRefs": [
+            "17.2",
+            "17.88(1)"
+          ],
+          "regulationRaw": "r 17.2; r 17.88(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Repairs restore the container to its design specification; alterations (changes to design, dimensions, configuration, location, or reassembly after dismantling) change the system. Both must be carried out so the container still complies with Part 17. Verify: Review repairs and alterations since the last certificate (or since installation). Classify each as maintenance, minor repair/alteration, or repair/alteration. Check the major ones were engineered and inspected.",
+          "records": "Repair and alteration register / MOC records; Engineering sign-off for repairs and alterations",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-23",
+          "regulationRefs": [
+            "17.89(a)",
+            "17.89(b)"
+          ],
+          "regulationRaw": "r 17.89(a); r 17.89(b)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only where a previous compliance certificate exists. A certificate for a system including a process container becomes invalid if the container is repaired (except minor repairs), altered (except minor alterations), replaced or relocated, or if there is a change of service — a different substance from that designed or certified for, or a different pressure or temperature. Verify: Compare the substances, pressures and temperatures now with those on the previous certificate, and check for relocation or replacement. If any trigger has occurred, treat this as a new certification of the whole container.",
+          "records": "Previous compliance certificate; Current substance list and operating conditions; Maintenance and MOC history since the previous certificate",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "A-24",
+          "regulationRefs": [
+            "17.80(1)",
+            "17.80(2)",
+            "17.80(3)",
+            "17.81(1)"
+          ],
+          "regulationRaw": "r 17.80(1); r 17.80(2); r 17.80(3); r 17.81(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] A workplace plan showing the system's position relative to the legal boundary (where a separation distance reaches within 5 m of it), buildings, other stationary tanks, package and gas cylinder storage areas, secondary containment, fire-fighting equipment, and class 2.1.1/3.1 transfer points; and records describing how the system complies with Part 17 — both kept up to date after modification, repair or relocation, and readily available for inspection. Verify: Sight the plan and the compliance records on site. Check the plan's revision against what you see, and that it was updated after the last change.",
+          "records": "Site plan (dated, revision number); System compliance records file; Where the records are kept on site",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 9,
+      "number": "A7",
+      "title": "PART A — REQUIREMENTS FOR ALL PROCESS CONTAINERS — Related site controls — cross-check against the location (WKS-17) check sheet",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "A-25",
+          "regulationRefs": [
+            "10.6(1)",
+            "10.8"
+          ],
+          "regulationRaw": "r 10.6(1); r 10.8",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only for class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C substances. A hazardous area must be established at the place in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022, or, where Schedule 1 clause 56 of the Regulations applies, AS/NZS 60079.10.1:2009 (where the standard's threshold is met) or a relevant SWI, and the likelihood of unintended ignition must be reduced. Verify: Cross-check that the hazardous area classification covers the process container (open surfaces, vents, overflow, sample points) and that equipment in the zones is rated. Assessed in full on the location check sheet.",
+          "records": "Hazardous area classification drawing; Equipment protection level (EPL) records for equipment in the zones",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "A-26",
+          "regulationRefs": [
+            "2.11",
+            "3.1",
+            "5.7"
+          ],
+          "regulationRaw": "r 2.11; r 3.1; r 5.7",
+          "guidanceUrl": null,
+          "action": "[All process containers] Safety data sheets must be available, the substances in the process container must be on the hazardous substances inventory, and the emergency response plan must cover a loss of containment from the process container where one is required. Verify: Cross-check the three documents name the substances and the container. Assessed in full on the location check sheet.",
+          "records": "Inventory extract; SDS for each substance; Emergency response plan section covering the container",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "A-27",
+          "regulationRefs": [
+            "10.34",
+            "13.38"
+          ],
+          "regulationRaw": "r 10.34; r 13.38",
+          "guidanceUrl": null,
+          "action": "[All process containers] Where the quantities at the place trigger it, the hazardous substance location containing the process container must hold a current location compliance certificate. Verify: Sight the location certificate (or confirm it is being assessed) and check the process container's substances and quantities are within it.",
+          "records": "Current location compliance certificate (number, expiry)",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 10,
+      "number": "B1",
+      "title": "PART B — ADDITIONAL REQUIREMENTS FOR PRE-2006 (EXISTING) SYSTEMS — Existing status and compliance pathway",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "B-01",
+          "regulationRefs": [
+            "Sch 1 cl 42(5)(a)",
+            "Sch 1 cl 42(5)(b)",
+            "Sch 1 cl 50(3)"
+          ],
+          "regulationRaw": "Sch 1 cl 42(5)(a); Sch 1 cl 42(5)(b); Sch 1 cl 50(3)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] An existing system is one to which Part 17 applies that was being used to contain a hazardous substance immediately before 1 July 2006 and has been used for the same purpose since — or was being constructed to contain a hazardous substance in accordance with its design immediately before 1 July 2006 and has since been used for the purpose it was designed for. Verify: Establish the date with documents, not recollection. If the purpose has changed since 2006 (different substance or duty), the system is not \"existing\" — assess under Part A alone.",
+          "records": "Dangerous Goods licence, HSNO test certificate or approved handler records pre-2006; Commissioning records or purchase invoices; Dated photographs or site plans; PCBU's signed statement of history where documents are missing",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "B-02",
+          "regulationRefs": [
+            "Sch 1 cl 42(1)(a)",
+            "Sch 1 cl 42(1)(b)",
+            "Sch 1 cl 42(1)(c)"
+          ],
+          "regulationRaw": "Sch 1 cl 42(1)(a); Sch 1 cl 42(1)(b); Sch 1 cl 42(1)(c)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] The PCBU must comply with one of: (a) a compliance plan approved by WorkSafe (or continued from the 2004 Transfer Notice), plus Part 17 for everything the plan does not cover, plus subparts 16 and 17 for any repair, alteration or maintenance; or (b) Part 17 in full; or (c) the requirements of a relevant safe work instrument. Verify: Record which pathway the PCBU relies on. If (b), Part A is the whole assessment. If (a), complete B-03. If (c), complete B-07 to B-12.",
+          "records": "PCBU's statement of the pathway relied on; Compliance plan and WorkSafe approval letter (pathway a)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "B-03",
+          "regulationRefs": [
+            "Sch 1 cl 42(1)(a)(ii)",
+            "Sch 1 cl 42(3)",
+            "Sch 1 cl 44(4)",
+            "Sch 1 cl 44(5)"
+          ],
+          "regulationRaw": "Sch 1 cl 42(1)(a)(ii); Sch 1 cl 42(3); Sch 1 cl 44(4); Sch 1 cl 44(5)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where the PCBU relies on a compliance plan. The compliance plan must be in force (a plan continued from the 2004 Transfer Notice lasts only for the balance of its approved period; amendments must be agreed with WorkSafe). Contravening the plan is an offence. Part 17 provisions the plan does not cover still apply. Verify: Check the plan's approval, any agreed amendments, and its end date. Check each action has been completed by its due date. Mark Part A items the plan covers as \"covered by plan\" and assess the rest normally.",
+          "records": "Approved compliance plan and WorkSafe approval / amendment letters; Evidence each plan action is complete by its date; Plan expiry date",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "B-04",
+          "regulationRefs": [
+            "Sch 1 cl 43(1)",
+            "Sch 1 cl 43(2)(a)",
+            "Sch 1 cl 43(2)(b)",
+            "Sch 1 cl 43(3)"
+          ],
+          "regulationRaw": "Sch 1 cl 43(1); Sch 1 cl 43(2)(a); Sch 1 cl 43(2)(b); Sch 1 cl 43(3)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where the system does not comply with Part 17 and has no plan. The PCBU must engage a compliance certifier to assess and report on the extent the system complies with Part 17. If it does not comply, the PCBU must give WorkSafe a compliance plan setting out the certifier's view of how far the system has been maintained and repaired to its construction standard, and how and when the system or its procedures will be altered to comply with that standard, Part 17, or variations — in WorkSafe's form, with the fee. Verify: Where this assessment is that report, say so on the report and list each Part A non-compliance as a plan item with a proposed method and date. A certificate cannot issue until the plan is approved (B-05).",
+          "records": "This assessment report, marked as the clause 43 report; Draft compliance plan prepared by the PCBU; WorkSafe acknowledgement of the plan",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "B-05",
+          "regulationRefs": [
+            "Sch 1 cl 45(a)",
+            "Sch 1 cl 45(b)"
+          ],
+          "regulationRaw": "Sch 1 cl 45(a); Sch 1 cl 45(b)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] A certificate under r 17.91 may be issued for an existing system only if a compliance plan has been approved or continued, or the PCBU has complied with the requirements in a safe work instrument approved for the clause 42 pathway (or the system complies with Part 17 in full). Note: clause 45(b) refers to clause 42(1)(b) — the SWI pathway is clause 42(1)(c); record the pathway actually relied on. Verify: Gate: do not issue unless one of the three bases is evidenced. Record which.",
+          "records": "Approved plan, or SWI-17 compliance evidence (B-07 to B-12), or a fully compliant Part A",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 6,
+          "number": "B-06",
+          "regulationRefs": [
+            "Sch 1 cl 42(1)(a)(iii)"
+          ],
+          "regulationRaw": "Sch 1 cl 42(1)(a)(iii)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Whatever the plan says, any repair, alteration or maintenance performed on an existing system must comply with subparts 16 (repairs, alterations, maintenance) and 17 (compliance certification) of Part 17. Verify: Check repairs and alterations since 1 July 2006 against Part A items A-21 to A-23. These cannot be excused by a plan.",
+          "records": "Repair and alteration records since 2006; Inspection / engineering sign-off for each",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 11,
+      "number": "B2",
+      "title": "PART B — ADDITIONAL REQUIREMENTS FOR PRE-2006 (EXISTING) SYSTEMS — Pre-2006 safe work instrument (SWI-17)",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "B-07",
+          "regulationRefs": [
+            "SWI-17 cl 5(1)(a)",
+            "SWI-17 cl 5(1)(b)",
+            "SWI-17 cl 5(3)"
+          ],
+          "regulationRaw": "SWI-17 cl 5(1)(a); SWI-17 cl 5(1)(b); SWI-17 cl 5(3)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] SWI-17 applies only to an existing system that held (or was built for) a class 3.1, 6 or 8 hazardous liquid before 1 July 2006 AND has a stationary tank of more than 250 L and not more than 60,000 L (or one of the service-tank / engine / burner-fuel configurations in cl 5(1)(b)(ii)–(iii)). It does not apply to matters covered by an approved compliance plan. Verify: Check the system includes a qualifying stationary tank. A system of process containers only (no stationary tank) is outside SWI-17 — it must rely on a compliance plan or full Part 17 (B-02). Also outside: substances other than class 3.1, 6 or 8 liquids, and tanks over 60,000 L.",
+          "records": "System element list with each tank's capacity; Substance classes (SDS section 2); Compliance plan scope (to exclude covered matters)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "B-08",
+          "regulationRefs": [
+            "SWI-17 cl 6(1)"
+          ],
+          "regulationRaw": "SWI-17 cl 6(1)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where SWI-17 applies (B-07). Under SWI-17 the PCBU must still comply with the listed regulations, which include r 17.3, 17.4, 17.72, 17.73, 17.75, 17.80, 17.81, 17.87, 17.90 and 17.102(2). The list does not include the process container rules r 17.43–17.46, 17.88 or 17.89. Verify: Assess the listed regulations through the matching Part A items (A-01 to A-03, A-10 to A-15, A-24). Assess A-04 and A-06 to A-09, A-21 and A-23 as well and record in Observations that SWI-17 cl 6(1) does not list them (see Assumptions B3).",
+          "records": "Part A results for the listed regulations; Observation recording the cl 6(1) gap for process container items",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "B-09",
+          "regulationRefs": [
+            "SWI-17 cl 6(2)(a)",
+            "SWI-17 cl 6(2)(b)"
+          ],
+          "regulationRaw": "SWI-17 cl 6(2)(a); SWI-17 cl 6(2)(b)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where SWI-17 applies (B-07). The PCBU may comply with Part 17 instead of SWI-17, either wholly or provision by provision. Verify: Record any election to use Part 17 instead of an SWI-17 provision, so each requirement is assessed against the instrument the PCBU actually relies on.",
+          "records": "PCBU's written election (where made)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "B-10",
+          "regulationRefs": [
+            "SWI-17 Sch 2 cl 1(1)(a)",
+            "SWI-17 Sch 2 cl 1(1)(b)",
+            "SWI-17 Sch 2 cl 1(2)"
+          ],
+          "regulationRaw": "SWI-17 Sch 2 cl 1(1)(a); SWI-17 Sch 2 cl 1(1)(b); SWI-17 Sch 2 cl 1(2)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where the process container sits in the compound of an SWI-17 tank. An SWI-17 compound must be chemically resistant to the stored substance, must not be steel where the tank holds class 3.1A, 3.1B or 3.1C, and may be occupied only by stationary tanks and associated settling and measuring containers, piping, valves and other equipment necessary for using the tanks. Verify: Decide whether the process container is an associated settling or measuring container or equipment necessary for the tanks. If it is an unrelated process vessel, record a non-compliance against the compound.",
+          "records": "Photograph of compound interior; Description of the process container's function relative to the tank; Compound construction material",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "B-11",
+          "regulationRefs": [
+            "SWI-17 Sch 2 cl 2",
+            "SWI-17 Sch 2 cl 3(1)",
+            "SWI-17 Sch 2 cl 3(2)",
+            "SWI-17 Sch 2 cl 3(3)"
+          ],
+          "regulationRaw": "SWI-17 Sch 2 cl 2; SWI-17 Sch 2 cl 3(1); SWI-17 Sch 2 cl 3(2); SWI-17 Sch 2 cl 3(3)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where the process container sits in the compound of an SWI-17 tank. Equipment inside the compound (including any process container) is taken into account in the compound's capacity. The compound must be able to be drained of water; a drainage pipe must have a screw-in bung or a lockable valve kept closed except when draining; drainage lines must have a flammable liquid trap inside the compound where reasonably practicable. Verify: Deduct the process container's displacement in the compound capacity calculation. Check the drain bung/valve is closed and locked and the trap is present.",
+          "records": "Compound capacity calculation showing deductions; Photograph of drain bung or locked valve; Photograph of flammable liquid trap",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 6,
+          "number": "B-12",
+          "regulationRefs": [
+            "SWI-17 cl 10(1)",
+            "SWI-17 cl 10(3)",
+            "SWI-17 cl 23(1)"
+          ],
+          "regulationRaw": "SWI-17 cl 10(1); SWI-17 cl 10(3); SWI-17 cl 23(1)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where the process container sits in the compound of an SWI-17 tank. The compound capacity required by SWI-17 for the tank type applies to the shared compound — for example at least 100 % of the largest tank for single-skin and class 6/8 tanks (50 % for an approved class 3.1D compound), at least 110 % after major works — with regular visual inspections of the compound. Verify: Apply the capacity rule for the tank type in the compound (cl 10, 13, 16, 20 or 23) and confirm visual inspections of the compound are carried out and recorded.",
+          "records": "Compound capacity calculation against the SWI-17 rule for the tank type; Visual inspection log",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 12,
+      "number": "B3",
+      "title": "PART B — ADDITIONAL REQUIREMENTS FOR PRE-2006 (EXISTING) SYSTEMS — Legacy approvals, secondary containment and condition",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "B-13",
+          "regulationRefs": [
+            "Sch 1 cl 41(1)",
+            "Sch 1 cl 41(3)",
+            "Sch 1 cl 46(a)"
+          ],
+          "regulationRaw": "Sch 1 cl 41(1); Sch 1 cl 41(3); Sch 1 cl 46(a)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only where an HSNO-era certificate is relied on. HSNO-era design certifications, fabricator certifications and test certificates for stationary container systems continue only for the balance of the period they were given for, with their conditions carried over. Verify: Sight each legacy certificate. Check it is still within its period and its conditions are met. Once expired it is no evidence of compliance.",
+          "records": "Legacy test / design certificate with issue and expiry dates; Conditions and evidence they are met",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "B-14",
+          "regulationRefs": [
+            "Sch 1 cl 50(1)",
+            "Sch 1 cl 50(2)",
+            "Sch 1 cl 47(a)"
+          ],
+          "regulationRaw": "Sch 1 cl 50(1); Sch 1 cl 50(2); Sch 1 cl 47(a)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] Only for existing secondary containment. Existing secondary containment for an existing process container that complies with an approved compliance plan need not comply with subpart 18 (r 17.99–17.104) while the plan is in force. A pre-2006 approval of reduced bund capacity continues only for the balance of its period. Verify: If relied on, mark A-16 to A-19 \"covered by plan\" and check compliance with the plan's bund terms and dates instead.",
+          "records": "Compliance plan bund provisions and expiry; Reduced-capacity approval and expiry (if any)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "B-15",
+          "regulationRefs": [
+            "17.4(1)",
+            "17.88(1)",
+            "17.97(1)(e)",
+            "17.97(1)(f)"
+          ],
+          "regulationRaw": "r 17.4(1); r 17.88(1); r 17.97(1)(e); r 17.97(1)(f)",
+          "guidanceUrl": null,
+          "action": "[Pre-2006 only] An old container must still contain its substance without leakage and be maintained to its design. Where design data is lost, the certificate still needs a design code and year of manufacture — recorded as \"unknown — estimated\" with the basis. Verify: Establish fitness for service by inspection: thickness survey against minimum required thickness, lining and coating condition, corrosion under insulation, support and anchorage condition. Record the estimate basis for missing design data.",
+          "records": "Ultrasonic thickness survey with minimum thickness basis; Internal/external inspection report; Engineer's fitness-for-service statement (where data is missing); Basis of estimated year and design code",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 13,
+      "number": "C1",
+      "title": "PART C — CERTIFICATION OUTCOME (CERTIFIER) — Decision",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "C-01",
+          "regulationRefs": [
+            "17.91(2)(a)(i)",
+            "17.91(2)(e)",
+            "17.91(2)(i)",
+            "17.91(2)(k)",
+            "17.91(2)(l)"
+          ],
+          "regulationRaw": "r 17.91(2)(a)(i); r 17.91(2)(e); r 17.91(2)(i); r 17.91(2)(k); r 17.91(2)(l)",
+          "guidanceUrl": null,
+          "action": "[All process containers] A certificate may issue only if the system is suitable for service with the named substances without leakage for all reasonably foreseeable pressures, temperatures, stresses and loadings; built of compatible materials; the process container complies with subpart 8; the pipework meets design, construction, installation, operation, inspection, testing and maintenance requirements; the r 17.80 records are available; and repairs and alterations comply with subpart 16. Verify: Roll up Parts A and B: every applicable item C, or N/A with reason. Any NC or NV blocks issue (see C-02).",
+          "records": "Completed Parts A and B; Corrective actions register closed out",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "C-02",
+          "regulationRefs": [
+            "6.23(1)",
+            "6.23(2)",
+            "6.23(3)(a)",
+            "6.24(1)"
+          ],
+          "regulationRaw": "r 6.23(1); r 6.23(2); r 6.23(3)(a); r 6.24(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] If a requirement is not met the certifier must refuse, notify the applicant in writing with reasons, and notify WorkSafe — unless satisfied any potential adverse effect has been satisfactorily avoided. Conditional certificates are available only for hazardous substance locations, not for stationary container systems. Verify: Record the decision: issue, or refuse with reasons. If issuing despite an unmet requirement under r 6.23(3)(a), record why the adverse effect is avoided.",
+          "records": "Decision record; Refusal letter to applicant and notice to WorkSafe (if refused)",
+          "evidenceRequired": true
+        }
+      ]
+    },
+    {
+      "ordinal": 14,
+      "number": "C2",
+      "title": "PART C — CERTIFICATION OUTCOME (CERTIFIER) — Certificate, validity and notification",
+      "items": [
+        {
+          "ordinal": 1,
+          "number": "C-03",
+          "regulationRefs": [
+            "17.92(1)(c)",
+            "17.92(1)(ca)",
+            "17.92(1)(d)",
+            "SWI-18 Sch Pt 2",
+            "SWI-18 cl 6(2)(a)",
+            "SWI-18 cl 8"
+          ],
+          "regulationRaw": "r 17.92(1)(c); r 17.92(1)(ca); r 17.92(1)(d); SWI-18 Sch Pt 2; SWI-18 cl 6(2)(a); SWI-18 cl 8",
+          "guidanceUrl": null,
+          "action": "[All process containers] Validity (SWI-18 Schedule Part 2 under r 17.92(1)(ca)): below-ground process containers — 5 years with secondary containment monitored at least annually, otherwise 1 year; above-ground process containers no greater than 5,000 L — 5 years in a secondary containment system, 1 year if not; movable above-ground process containers — 3 years. Based on a PECPR certificate of inspection — that certificate's period. Otherwise 1 year. Several containers in one system — the shortest period applies; the certifier may apply 1 year instead. Verify: Select the row that fits, record it, and apply the shortest period across the containers in the system. Above-ground fixed containers over 5,000 L have no SWI-18 row — 1 year unless based on a PECPR certificate of inspection.",
+          "records": "Validity basis recorded on the certificate worksheet",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 2,
+          "number": "C-04",
+          "regulationRefs": [
+            "17.97(1)"
+          ],
+          "regulationRaw": "r 17.97(1)",
+          "guidanceUrl": null,
+          "action": "[All process containers] The certificate must show, for each process container: an identifier, the address/place, certified capacity, substances that may be contained, design code/SWI/standard, year of manufacture, issue date, expiry date, certifier's name and record number. Verify: Check the draft certificate against the list before signing.",
+          "records": "Draft certificate checked against r 17.97(1)(a)–(j)",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 3,
+          "number": "C-05",
+          "regulationRefs": [
+            "17.97(2)",
+            "6.22(5)"
+          ],
+          "regulationRaw": "r 17.97(2); r 6.22(5)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Within 15 working days after issue: give WorkSafe a copy of the certificate, and enter it in the register of compliance certificates. Verify: Diary the 15-working-day date at issue; record the date each was done.",
+          "records": "Date sent to WorkSafe; Register entry date",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 4,
+          "number": "C-06",
+          "regulationRefs": [
+            "17.98(a)",
+            "17.98(b)",
+            "17.98(c)"
+          ],
+          "regulationRaw": "r 17.98(a); r 17.98(b); r 17.98(c)",
+          "guidanceUrl": null,
+          "action": "[All process containers] Only where more than one certificate is needed at the same place. Where several matters at one place need certificates, they may be examined together; the report must say for each matter whether requirements were met and give details of any failure; one certificate may cover all matters that meet requirements. Verify: If combining (e.g. process container + tank + location), keep a separate result per matter in the report.",
+          "records": "Combined report with a result per matter",
+          "evidenceRequired": true
+        },
+        {
+          "ordinal": 5,
+          "number": "C-07",
+          "regulationRefs": [
+            "6.23(1)",
+            "IPS cl 15(2)(e)",
+            "IPS cl 21(1)(e)",
+            "IPS cl 21(4)",
+            "IPS cl 21(6)(a)"
+          ],
+          "regulationRaw": "r 6.23(1); IPS cl 15(2)(e); IPS cl 21(1)(e); IPS cl 21(4); IPS cl 21(6)(a)",
+          "guidanceUrl": null,
+          "action": "[All process containers] The certifier issues only when satisfied, on inquiry, inspection, assessment or examination, that each requirement is met — and the IPS requires a site visit for a stationary container system certificate (cl 15(2)(e)), and records of the item, dates, results, equipment used, how each requirement was verified, reasons for failures, and photo details (taker, date, place) (cl 21(1), (4)), kept at least 5 years after expiry (cl 21(6)). Verify: Confirm the cover sheet carries the visit date, assessor, equipment and that every photograph is logged with taker, date and place. Sign and date the record.",
+          "records": "Completed cover sheet; Photo log; Signed and dated check sheet",
+          "evidenceRequired": true
+        }
+      ]
+    }
+  ]
+}

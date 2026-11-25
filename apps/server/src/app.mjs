@@ -21,7 +21,7 @@ import {
 import { canDecide, canRecord } from './roles.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
-import { peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
+import { outcomeCheck, peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
 import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
@@ -897,7 +897,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       WHERE ins.job_id = $1 AND f.status = 'non_compliant' AND (ca.id IS NULL OR ca.status <> 'verified')
       ORDER BY t.code <> 'wks17-general', t.code, cs.ordinal, ci.ordinal`, [jobId]);
     return r.rows.map((x) => {
-      const sheet = x.code.endsWith('-general') ? 'General' : x.code === 'site-plan' ? 'Site plan' : 'Class sheet';
+      const sheet = x.code.endsWith('-general') ? 'General' : x.code === 'site-plan' ? 'Site plan'
+        : x.code === 'scs-process-containers' ? 'Process container' : 'Class sheet';
       const reg = regulationForClass(x, x.class_key);
       const why = x.failure_reason || x.comment || 'not met';
       return `${sheet} ${x.s}.${x.i}${reg ? ` (reg ${reg})` : ''}: ${why}`;
@@ -985,10 +986,17 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     const pr = await peerReviewState(db, id);
     const prBlocker = peerReviewBlocker(pr.state);
     if (prBlocker) blockers.push(prBlocker);
+    // A set's own outcome rules (stationary containers: granted or refused;
+    // a grant shows r 17.97(1)): what stops a grant, never a refusal.
+    const jr = await db.query(`SELECT class_key, subject FROM job WHERE id = $1`, [id]);
+    const oc = outcomeCheck(SHEET_SETS.sets.find((x) => x.key === jr.rows[0]?.class_key), { subject: jr.rows[0]?.subject });
+    const grantBlockers = oc.problems.map((p) => ({ reason: p.error, clause: p.clause }));
     res.json({
       peerReviewState: pr.state,
-      canGrant: blockers.length === 0 && nc.rows[0].n === 0,
-      canIssueConditional: blockers.length === 0,
+      decisions: oc.decisions,
+      canGrant: blockers.length === 0 && nc.rows[0].n === 0 && grantBlockers.length === 0,
+      canIssueConditional: blockers.length === 0 && oc.decisions.includes('conditional'),
+      grantBlockers,
       unresolvedNonCompliances: nc.rows[0].n,
       blockers,
       warnings: await issuanceWarnings(id),
@@ -1043,12 +1051,21 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // approved it as it stands now (an edit since lapses the approval).
     const prGate = peerReviewBlocker((await peerReviewState(db, id)).state);
     if (prGate) return res.status(422).json({ error: prGate.reason, clause: prGate.clause });
+    // The set's own outcome rules, before any decision-specific check: a
+    // stationary container is granted or refused (r 6.24 is for locations),
+    // and a grant must show what r 17.97(1) lists (25 Nov 2026).
+    const jobRow = (await db.query(`SELECT class_key, subject FROM job WHERE id = $1`, [id])).rows[0];
+    const jobSet = SHEET_SETS.sets.find((x) => x.key === jobRow?.class_key);
+    const oc = outcomeCheck(jobSet, { decision: b.decision, subject: jobRow?.subject, expiryDate: b.expiryDate, issueDate: b.issueDate });
+    const ocProblem = oc.problems.find((p) => !p.grantOnly || b.decision === 'granted');
+    if (ocProblem) return res.status(422).json({ error: ocProblem.error, clause: ocProblem.clause });
     if (b.decision === 'granted') {
       const open = await unresolvedNonCompliances(id);
       if (open > 0) {
+        const conditional = oc.decisions.includes('conditional');
         return res.status(422).json({
-          error: `${open} non-compliance${open === 1 ? '' : 's'} not yet verified as closed: a certificate can be conditional or refused, not granted`,
-          clause: 'reg 13.39',
+          error: `${open} non-compliance${open === 1 ? '' : 's'} not yet verified as closed: a certificate can be ${conditional ? 'conditional or refused' : 'refused'}, not granted`,
+          clause: conditional ? 'reg 13.39' : 'r 6.23(2)',
         });
       }
     }
@@ -1070,6 +1087,11 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // by sheet item and the regulation the job's class cites, with its reason.
     let notMet = Array.isArray(b.requirementsNotMet) ? b.requirementsNotMet.filter(Boolean) : [];
     if (b.decision !== 'granted' && !notMet.length) notMet = await openRequirements(id);
+    // A refusal states why (r 6.23(2)); with no open non-compliance and nothing
+    // typed there is nothing to state, so say so rather than fail at the insert.
+    if (b.decision === 'refused' && !notMet.length) {
+      return res.status(422).json({ error: 'a refusal must state the requirements not met: type them, one per line', clause: 'r 6.23(2)' });
+    }
     // Q6: every certificate is in the holder's name (Bryan Wilson, TST100250);
     // issued_by and the event log record who pressed Issue.
     const issuer = req.ctx.userId ?? b.certifierId ?? null;
@@ -1476,7 +1498,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   // ── the non-compliance report: what goes to the client after the visit ──
   async function nonComplianceData(id) {
     const j = await db.query(`
-      SELECT j.id, j.stage, cl.legal_name AS client, l.name AS location, s.address,
+      SELECT j.id, j.stage, j.class_key, cl.legal_name AS client, l.name AS location, s.address,
              i.inspected_at, u.full_name AS certifier
       FROM job j JOIN client cl ON cl.id = j.client_id
       LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
@@ -1503,7 +1525,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     const row = j.rows[0];
     return {
       job: { id: row.id, client: row.client, location: row.location, address: row.address,
-             inspectedAt: row.inspected_at, certifier: row.certifier, stage: row.stage },
+             inspectedAt: row.inspected_at, certifier: row.certifier, stage: row.stage,
+             // A stationary container cannot carry a non-compliance as a condition (r 6.24 is for locations).
+             conditionAllowed: outcomeCheck(SHEET_SETS.sets.find((x) => x.key === row.class_key)).decisions.includes('conditional') },
       items: items.rows.map((it) => ({ ...it, actions: cas.rows.filter((c) => c.finding_id === it.finding_id) })),
     };
   }

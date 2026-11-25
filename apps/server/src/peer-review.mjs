@@ -14,6 +14,7 @@
  */
 
 import { createHash } from 'crypto';
+import { sheetSet } from './scope.mjs';
 
 /**
  * sha256 over what the peer reviewer looked at: every finding (item, status,
@@ -40,6 +41,12 @@ export async function jobSnapshotHash(db, jobId) {
       r.general_comment ?? null, r.failure_reason ?? null, r.na_reason ?? null]),
     evidence: e.rows.filter((r) => !replaced.has(Number(r.id))).map((r) => [r.sha256, r.review_state ?? null]),
   };
+  // What the certificate must show (a container's r 17.97(1) details) is part
+  // of what was approved: a change to it after approval lapses the approval.
+  // Only for sets that name such fields, so other jobs' approvals stand.
+  const j = (await db.query(`SELECT class_key, subject FROM job WHERE id = $1`, [jobId])).rows[0];
+  const required = sheetSet(j?.class_key)?.outcome?.requiredSubject;
+  if (required?.length) snapshot.subject = required.map((k) => [k, j.subject?.[k] ?? null]);
   return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 }
 

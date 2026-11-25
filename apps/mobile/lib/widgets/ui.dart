@@ -332,6 +332,8 @@ class Wording {
     'wks17-class-2-and-3-1-substances': 'Class 2 & 3.1',
     'wks17-class-6-1a-6-1b-6-1c-8-2a-8': 'Class 6 & 8',
     'wks17-class-5-1-1-and-5-1-2': 'Class 5.1',
+    'site-plan': 'Site plan',
+    'scs-process-containers': 'Process container',
   };
 
   /// "General 6.2" for wks17-general section 6 item 2.

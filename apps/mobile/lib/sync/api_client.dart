@@ -112,6 +112,13 @@ class ApiClient {
                 reason: b['reason'] as String? ?? '',
               ))
           .toList(),
+      decisions: j['decisions'] is List ? [for (final d in j['decisions'] as List) '$d'] : IssuanceCheck.allDecisions,
+      grantBlockers: ((j['grantBlockers'] as List?) ?? const [])
+          .map((b) => Blocker(
+                clause: (b as Map)['clause'] as String?,
+                reason: b['reason'] as String? ?? '',
+              ))
+          .toList(),
     );
   }
 
@@ -321,13 +328,23 @@ class IssuanceCheck {
   /// Worth knowing before issuing, but not a blocker (e.g. evidence not yet
   /// accepted by a reviewer, scope of work Q3).
   final List<Blocker> warnings;
+  /// The decisions this job's set may take (a stationary container: granted
+  /// or refused, 25 Nov 2026). Older servers send none: all three.
+  final List<String> decisions;
+  /// What stops a grant but not a refusal (r 17.97(1) details missing).
+  final List<Blocker> grantBlockers;
+  static const allDecisions = ['granted', 'conditional', 'refused'];
   const IssuanceCheck({
     required this.canGrant,
     required this.canIssueConditional,
     required this.unresolvedNonCompliances,
     required this.blockers,
     this.warnings = const [],
+    this.decisions = allDecisions,
+    this.grantBlockers = const [],
   });
+  /// A refusal needs only the shared blockers clear.
+  bool get canRefuse => blockers.isEmpty && decisions.contains('refused');
 }
 
 class Blocker {

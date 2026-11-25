@@ -173,7 +173,10 @@ class SheetViewState extends State<SheetView> {
   static const _flexLocation = [6, 11, 26, 22, 34, 11];
   static const _flexFiveCol = [6, 0, 34, 21, 30, 9];
   static const _flexThreeCol = [7, 0, 47, 0, 35, 11];
-  List<int> get _flex => sheet.kind == 'location'
+  // A process container sheet's items have the location columns (item, regulation,
+  // requirement, records), though its header is a subject block (25 Nov 2026).
+  bool get _itemColumns => sheet.kind == 'location' || sheet.kind == 'container';
+  List<int> get _flex => _itemColumns
       ? _flexLocation
       : sheet.columnHeaders.length >= 5
           ? _flexFiveCol
@@ -472,7 +475,7 @@ class SheetViewState extends State<SheetView> {
     }
     // Form sheets name three columns (ref, requirement, comments); map them
     // onto the six-column grid with the unused ones collapsed.
-    final labels = sheet.kind == 'location'
+    final labels = _itemColumns
         ? [...h.take(5), sheet.evidenceColumnLabel ?? 'Evidence Portfolio']
         : sheet.columnHeaders.length >= 5
             ? [h[0], '', h[1], h[2], h[3], h[4]]

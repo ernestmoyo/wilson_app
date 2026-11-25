@@ -99,7 +99,7 @@ class DashboardData {
 /// and whether the signed-in certifier's WorkSafe authorisation covers it.
 class SheetSet {
   final String key;
-  /// location | handler | cylinder: what the job inspects.
+  /// location | handler | cylinder | container: what the job inspects.
   final String kind;
   final String name;
   final String? detail;
@@ -109,7 +109,11 @@ class SheetSet {
   /// Scope choices picked at job start, e.g. the class 3.1 arrangements.
   /// Empty when the set is assessed whole.
   final List<ScopeChoice> choices;
-  const SheetSet({required this.key, this.kind = 'location', required this.name, this.detail, required this.templates, required this.authorised, this.regulation, this.choices = const []});
+  /// Pick exactly one choice (a process container is pre-2006 or not).
+  final bool exclusive;
+  /// Every job on the set is peer reviewed: the tick shows on, locked.
+  final bool peerReviewAlways;
+  const SheetSet({required this.key, this.kind = 'location', required this.name, this.detail, required this.templates, required this.authorised, this.regulation, this.choices = const [], this.exclusive = false, this.peerReviewAlways = false});
 
   factory SheetSet.fromJson(Map<String, dynamic> j) => SheetSet(
         key: j['key'] as String,
@@ -123,6 +127,8 @@ class SheetSet {
           for (final c in (j['choices'] as List?) ?? const [])
             ScopeChoice(key: '${(c as Map)['key']}', label: '${c['label'] ?? c['key']}'),
         ],
+        exclusive: j['choicesExclusive'] == true,
+        peerReviewAlways: j['peerReview'] == 'always',
       );
 }
 

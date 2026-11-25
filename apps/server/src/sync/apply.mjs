@@ -488,6 +488,10 @@ const handlers = {
    */
   async 'job.subject.set'(db, p, ctx) {
     if (!isPlainObject(p.fields)) throw reject('fields must be an object of label → value');
+    // The certificate prints from the subject (form kinds; r 17.97(1) for a
+    // container): once it has issued, the subject stays as it was issued.
+    const issued = await db.query(`SELECT 1 FROM certificate WHERE job_id = $1`, [p.jobId]);
+    if (issued.rows.length) throw reject('the certificate for this job has issued: its details stay as they were issued');
     const r = await db.query(
       `UPDATE job SET subject = subject || $2::jsonb WHERE id = $1 RETURNING subject`,
       [p.jobId, JSON.stringify(p.fields ?? {})]

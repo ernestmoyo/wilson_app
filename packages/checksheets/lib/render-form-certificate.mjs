@@ -14,7 +14,9 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const nl = (s) => esc(s).replace(/\n/g, '<br>');
 // Dates print as dd/mm/yyyy like the location certificate; a date column
 // arrives as text (see db.mjs), so no timezone can shift it.
-const d = (v) => nzDate(v);
+// PGlite (local, tests) returns a DATE as a JS Date at UTC midnight; take its
+// calendar date rather than its toString().
+const d = (v) => nzDate(v instanceof Date ? v.toISOString().slice(0, 10) : v);
 
 // The Certificate tab words its unit labels more tersely than the checklist
 // ("Water Capacity" for "Water Capacity (L)", "Charging Pressure" for
@@ -94,17 +96,43 @@ export function renderFormCertificate({ certificateTemplate: t, subject = {}, un
   const scope = t.scopeText
     ? `<div class="block">${esc(t.scopeHeading ?? 'Scope of Certification')}</div>${subject['Scope of Certification'] ? `<p class="scope"><b>${nl(subject['Scope of Certification'])}</b></p>` : ''}<p class="scope">${nl(t.scopeText)}</p>`
     : '';
-  const conditions = cert.conditions?.length ? `<p class="scope"><b>Conditions:</b> ${cert.conditions.map(esc).join('; ')}</p>` : '';
-  const dateVals = { 'Issued Date': d(cert.issue_date), 'Effective From': d(cert.in_force_date ?? cert.issue_date), 'Expiry date': d(cert.expiry_date), 'Expiry Date': d(cert.expiry_date) };
-  const dates = (t.dateLabels ?? []).map((l) => `<div class="k">${esc(l)}</div><div>${esc(dateVals[l] ?? '')}</div>`).join('');
-  const signature = (t.signature ?? []).map((l, i) => `<div class="${i === 0 ? 'signame' : 'sigline'}">${esc(l)}</div>`).join('');
-  const issuer = t.issuerStatement ? `<p class="issuer">${esc(t.issuerStatement)}</p>` : '';
+  // A refusal is a notice under reg 6.23(2), never a certificate (25 Nov 2026,
+  // docs/20261125-scs F1): no "certifies that", no validity dates, no
+  // conditions; the requirements not met, with their reasons, instead.
+  const refused = cert.decision === 'refused';
+  const titleLines = String(t.documentTitle ?? 'COMPLIANCE CERTIFICATE').split('\n');
+  const heading = refused
+    ? ['NOTICE OF REFUSAL TO ISSUE A COMPLIANCE CERTIFICATE', ...titleLines.slice(1, 2),
+       'Given under regulation 6.23(2) of the Health and Safety at Work (Hazardous Substances) Regulations 2017'].join('\n')
+    : (t.documentTitle ?? 'COMPLIANCE CERTIFICATE');
+  const certifies = refused
+    ? 'A compliance certificate has not been issued, because the requirements set out below have not been met'
+    : (t.certifiesThat ?? '');
+  const notMet = refused
+    ? `<div class="block">Requirements not met</div><ol class="notmet">${(cert.requirements_not_met ?? []).map((x) => `<li>${esc(x)}</li>`).join('') || '<li>See the check sheet</li>'}</ol>`
+    : '';
+  const conditions = !refused && cert.conditions?.length ? `<p class="scope"><b>Conditions:</b> ${cert.conditions.map(esc).join('; ')}</p>` : '';
+  const dateVals = { 'issued date': d(cert.issue_date), 'effective from': d(cert.in_force_date ?? cert.issue_date), 'expiry date': d(cert.expiry_date) };
+  const dates = refused
+    ? `<div class="k">Date of decision</div><div>${esc(d(cert.issue_date))}</div>`
+    : (t.dateLabels ?? []).map((l) => `<div class="k">${esc(l)}</div><div>${esc(dateVals[String(l).toLowerCase()] ?? '')}</div>`).join('');
+  // r 17.97(1)(i),(j): the certifier's name and record number come from the
+  // certificate's holder, not only the template's fixed lines.
+  const sigLines = [...(t.signature ?? [])];
+  // The template's own line wins when it already names the holder (the
+  // handler certificate carries post-nominals: "Bryan Wilson (CMEng, …)").
+  if (certifier?.fullName && sigLines.length && !String(sigLines[0]).startsWith(certifier.fullName)) sigLines[0] = certifier.fullName;
+  if (certifier?.authorisationNumber && sigLines[1]) sigLines[1] = sigLines[1].replace(/\([A-Z]{2,}\d+\)/, `(${certifier.authorisationNumber})`);
+  const signature = sigLines.map((l, i) => `<div class="${i === 0 ? 'signame' : 'sigline'}">${esc(l)}</div>`).join('');
+  // A notice of refusal carries no certificate scope or issuer statement.
+  const issuer = !refused && t.issuerStatement ? `<p class="issuer">${esc(t.issuerStatement)}</p>` : '';
+  const scopeBlock = refused ? '' : scope;
 
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc((t.documentTitle ?? 'Compliance certificate').split('\n')[0])} — ${esc(subject['Company/Legal Entity'] ?? subject['Company'] ?? subject['Name'] ?? '')}</title>
+<title>${esc(heading.split('\n')[0])} — ${esc(subject['Company/Legal Entity'] ?? subject['Company'] ?? subject['Legal Entity Name'] ?? subject['Name'] ?? '')}</title>
 <style>
   @page { size: A4 portrait; margin: 12mm; }
   html,body{margin:0;background:#eee;font-family:Calibri,Arial,sans-serif;color:#111}
@@ -132,6 +160,7 @@ export function renderFormCertificate({ certificateTemplate: t, subject = {}, un
   .dates .k{background:#f2f4f4;font-weight:700}
   .signame{font-weight:700;color:#006666;font-size:12pt;margin-top:14mm}
   .sigline{font-size:10pt;color:#333}
+  ol.notmet{font-size:10.5pt;line-height:1.35;margin:2mm 0 4mm 6mm}
   p.issuer{font-size:9pt;color:#444;margin-top:5mm;line-height:1.35}
   @media print { html,body{background:#fff} .page{width:auto;margin:0;min-height:0} }
 </style>
@@ -139,13 +168,14 @@ export function renderFormCertificate({ certificateTemplate: t, subject = {}, un
 <body>
 <div class="page">
   ${head}
-  <h1>${nl(t.documentTitle ?? 'COMPLIANCE CERTIFICATE')}</h1>
-  <p class="certifies">${esc(t.certifiesThat ?? '')}</p>
+  <h1>${nl(heading)}</h1>
+  <p class="certifies">${esc(certifies)}</p>
   <div class="grid">${fieldRows}</div>
   ${unitTable}
   ${tables}
-  ${scope}
+  ${scopeBlock}
   ${conditions}
+  ${notMet}
   <div class="dates">${dates}</div>
   ${signature}
   ${issuer}

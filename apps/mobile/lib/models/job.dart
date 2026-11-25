@@ -178,6 +178,7 @@ class JobSummary {
   String get subjectLine => switch (kind) {
         'handler' => '${subject['Name'] ?? locationName}',
         'cylinder' => '${subject['Full Name of PCBU'] ?? locationName}',
+        'container' => '${subject['Container ID / Name'] ?? locationName}',
         _ => locationName,
       };
 
@@ -225,7 +226,7 @@ class JobFinding {
     this.updatedAt,
   });
 
-  String get ref => '${templateCode == 'wks17-general' ? 'General' : 'Class sheet'} '
+  String get ref => '${switch (templateCode) { 'wks17-general' => 'General', 'site-plan' => 'Site plan', 'scs-process-containers' => 'Process container', _ => 'Class sheet' }} '
       '$sectionOrdinal.$itemOrdinal';
 }
 

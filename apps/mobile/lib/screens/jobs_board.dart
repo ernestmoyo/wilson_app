@@ -211,6 +211,9 @@ class _JobsBoardState extends State<JobsBoard> {
     _ClientGroup? picked;
     final legalFocus = FocusNode();
     String kindOf(String? key) => key == null ? 'location' : sets.firstWhere((x) => x.key == key, orElse: () => sets.first).kind;
+    SheetSet? setOf(String? key) => key == null ? null : sets.where((x) => x.key == key).firstOrNull;
+    bool exclusiveOf(String? key) => setOf(key)?.exclusive ?? false;
+    bool peerAlwaysOf(String? key) => setOf(key)?.peerReviewAlways ?? false;
     // Inline validation (UX U3/U4): Create with a required field empty shows
     // what is missing instead of closing with nothing made.
     var showErrors = false;
@@ -266,7 +269,10 @@ class _JobsBoardState extends State<JobsBoard> {
                   key: const ValueKey('nj-choices'),
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(chosen.isEmpty ? 'Pick what this location is (one or more)' : 'What this location is',
+                    Text(
+                        chosen.isEmpty
+                            ? (exclusiveOf(classKey) ? 'Pick one' : 'Pick what this location is (one or more)')
+                            : (kindOf(classKey) == 'container' ? 'This container is' : 'What this location is'),
                         style: t.labelMedium?.copyWith(color: chosen.isEmpty ? Tone.bad.fg : Neutral.body)),
                     const SizedBox(height: 6),
                     Wrap(spacing: 6, runSpacing: 6, children: [
@@ -275,7 +281,15 @@ class _JobsBoardState extends State<JobsBoard> {
                           key: ValueKey('nj-choice-${c.key}'),
                           label: Text(c.label),
                           selected: chosen.contains(c.key),
-                          onSelected: (on) => setD(() => on ? chosen.add(c.key) : chosen.remove(c.key)),
+                          // A pick-one set: choosing one replaces the other.
+                          onSelected: (on) => setD(() {
+                            if (!on) {
+                              chosen.remove(c.key);
+                              return;
+                            }
+                            if (exclusiveOf(classKey)) chosen.clear();
+                            chosen.add(c.key);
+                          }),
                         ),
                     ]),
                   ],
@@ -359,11 +373,13 @@ class _JobsBoardState extends State<JobsBoard> {
                   labelText: switch (kindOf(classKey)) {
                     'handler' => 'Applicant (full name)',
                     'cylinder' => 'Shipment or batch reference',
+                    'container' => 'Process container ID / name, e.g. PC-01 mixing vessel',
                     _ => 'Hazardous substance location, e.g. G2 Chiller',
                   },
                   errorText: need(location, switch (kindOf(classKey)) {
                     'handler' => 'Enter the applicant\'s full name',
                     'cylinder' => 'Enter the shipment or batch reference',
+                    'container' => 'Enter the container\'s identifier (r 17.97(1)(a))',
                     _ => 'Enter the location',
                   }),
                 ),
@@ -373,6 +389,7 @@ class _JobsBoardState extends State<JobsBoard> {
                 switch (kindOf(classKey)) {
                   'handler' => 'Substances the applicant will handle',
                   'cylinder' => 'Gas in the cylinders (optional)',
+                  'container' => 'Hazardous substances the container holds (r 17.97(1)(d))',
                   _ => 'Hazardous substances at the location',
                 },
                 style: t.bodySmall,
@@ -413,7 +430,18 @@ class _JobsBoardState extends State<JobsBoard> {
                   label: const Text('Add substance'),
                 ),
               ),
-              if (kindOf(classKey) == 'location') ...[
+              if (peerAlwaysOf(classKey)) ...[
+                section('Peer review'),
+                const CheckboxListTile(
+                  key: ValueKey('nj-peer-review-always'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: true,
+                  onChanged: null,
+                  title: Text('Every stationary container job is peer reviewed (reg 17.91 report)'),
+                ),
+              ] else if (kindOf(classKey) == 'location') ...[
                 section('Peer review'),
                 CheckboxListTile(
                   key: const ValueKey('nj-peer-review'),
@@ -453,13 +481,28 @@ class _JobsBoardState extends State<JobsBoard> {
         'location': {'name': location.text.trim()},
         'classKey': classKey,
         if (choicesOf(classKey).isNotEmpty) 'scopeChoices': chosen.toList(),
-        if (peerReview && kindOf(classKey) == 'location') 'peerReviewRequired': true,
+        if ((peerReview && kindOf(classKey) == 'location') || peerAlwaysOf(classKey)) 'peerReviewRequired': true,
         // Form sheets: what was typed becomes the first subject field, so the
         // sheet opens with it filled in the template's own label.
         if (kindOf(classKey) != 'location')
-          'subject': kindOf(classKey) == 'handler'
-              ? {'Name': location.text.trim(), 'Company': legal.text.trim(), 'Address': address.text.trim()}
-              : {'Company/Legal Entity': legal.text.trim(), 'Physical Address': address.text.trim()},
+          'subject': switch (kindOf(classKey)) {
+            'handler' => {'Name': location.text.trim(), 'Company': legal.text.trim(), 'Address': address.text.trim()},
+            // The process container sheet's own labels (r 17.97(1)(a), (b), (d)).
+            'container' => {
+                'Legal Entity Name': legal.text.trim(),
+                if (trading.text.trim().isNotEmpty) 'Trading as Name': trading.text.trim(),
+                'Site / Location Address': address.text.trim(),
+                'Container ID / Name': location.text.trim(),
+                if (manager.text.trim().isNotEmpty) 'Manager Name': manager.text.trim(),
+                if (substances.any((x) => x.$1.text.trim().isNotEmpty))
+                  'Hazardous Substance(s), HSNO Classifications and Approval Numbers': [
+                    for (final x in substances)
+                      if (x.$1.text.trim().isNotEmpty)
+                        x.$2.text.trim().isEmpty ? x.$1.text.trim() : '${x.$1.text.trim()} (${x.$2.text.trim()})',
+                  ].join('; '),
+              },
+            _ => {'Company/Legal Entity': legal.text.trim(), 'Physical Address': address.text.trim()},
+          },
         if (manager.text.trim().isNotEmpty)
           'contacts': [
             {'name': manager.text.trim(), 'role': 'Site manager', 'phone': phone.text.trim(), 'isSiteManager': true}
@@ -1238,7 +1281,7 @@ class _JobsBoardState extends State<JobsBoard> {
         'class_2_3' => 'Classes 2 and 3.1',
         'class_5_1' => 'Class 5.1',
         'class_3_2_4' => 'Classes 3.2 and 4',
-        _ => switch (j.kind) { 'handler' => 'Certified handler', 'cylinder' => 'Cylinder importation', _ => null },
+        _ => switch (j.kind) { 'handler' => 'Certified handler', 'cylinder' => 'Cylinder importation', 'container' => 'Process container', _ => null },
       };
 
   /// Answered so far, two-toned: met in green, not met in red, the rest
@@ -1284,7 +1327,7 @@ class _JobsBoardState extends State<JobsBoard> {
       child: Icon(
         j.certificateDecision != null
             ? Icons.verified_outlined
-            : switch (j.kind) { 'handler' => Icons.person_outline, 'cylinder' => Icons.propane_tank_outlined, _ => Icons.factory_outlined },
+            : switch (j.kind) { 'handler' => Icons.person_outline, 'cylinder' => Icons.propane_tank_outlined, 'container' => Icons.science_outlined, _ => Icons.factory_outlined },
         color: tone.fg,
         size: 20,
       ),

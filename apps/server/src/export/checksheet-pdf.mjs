@@ -373,6 +373,7 @@ export function renderChecksheetPdf(data, { logoPath = null, company = null, sig
 
   const title = kind === 'handler' ? 'Handler Assessment Check Sheet'
     : kind === 'cylinder' ? 'Cylinder Importation Check Sheet'
+    : kind === 'container' ? 'Process Container Compliance Check Sheet'
     : 'Location Compliance Check Sheet';
   doc.font(F.b).fontSize(15).fillColor(C.tealDark).text(title, L, y, { lineBreak: false });
   doc.font(F.r).fontSize(9).fillColor(C.muted)

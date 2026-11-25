@@ -85,7 +85,9 @@ export function renderNonComplianceReport({ job, items, letterhead = null, prepa
     <div class="k">Stage</div><div>${esc(job.stage)}</div>
   </div>
   ${items.length
-    ? `<p class="intro">The following requirements were found not to be met at the site visit. Each is shown in the check sheet's own words, with the reason recorded and the corrective action raised. A compliance certificate cannot issue until every item is resolved or carried as a condition (regulations 6.24 and 13.39).</p>
+    ? `<p class="intro">The following requirements were found not to be met at the site visit. Each is shown in the check sheet's own words, with the reason recorded and the corrective action raised. ${job?.conditionAllowed === false
+      ? 'A compliance certificate cannot issue until every item is resolved; otherwise it is refused (regulation 6.23(2)).'
+      : 'A compliance certificate cannot issue until every item is resolved or carried as a condition (regulations 6.24 and 13.39).'}</p>
   <table>
     <thead><tr><th>#</th><th>Sheet / item</th><th>Requirement</th><th>Reason not met</th><th>Corrective action</th></tr></thead>
     <tbody>${rows}</tbody>

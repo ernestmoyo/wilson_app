@@ -62,7 +62,8 @@ let jobId, hsLocationId, inspectionId;
 console.log('BOOT');
 await step('health reports the template layer', async () => {
   const r = await api.get('/api/health');
-  expect(r.status === 200 && r.body.templateItems === 204, JSON.stringify(r.body));
+  // 204 + the process container sheet (56 items), 25 Nov 2026.
+  expect(r.status === 200 && r.body.templateItems === 260, JSON.stringify(r.body));
   return `db=${r.body.db}, ${r.body.templateItems} template items`;
 });
 

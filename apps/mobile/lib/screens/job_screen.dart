@@ -703,6 +703,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
         subtitle: switch (j.kind) {
           'handler' => 'What the applicant is certified to handle: class and lifecycles',
           'cylinder' => 'Gas in the cylinders',
+          'container' => 'Hazardous substances the container holds. The certificate prints the check sheet’s "Hazardous Substance(s)" field: keep it in step',
           _ => 'Hazardous substances at this location',
         },
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1316,7 +1317,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
         ? Tone.neutral
         : c.canGrant
             ? Tone.good
-            : c.canIssueConditional
+            : c.canIssueConditional || c.canRefuse
                 ? Tone.warn
                 : Tone.bad;
     return SectionCard(
@@ -1335,7 +1336,9 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                     ? 'Can grant'
                     : c.canIssueConditional
                         ? 'Conditional certificate or refusal only'
-                        : 'Cannot issue',
+                        : c.canRefuse
+                            ? 'Refusal only'
+                            : 'Cannot issue',
                 style: t.titleSmall?.copyWith(color: tone.fg),
               ),
             ),
@@ -1348,7 +1351,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             ].join(' · '),
             style: t.bodySmall,
           ),
-          for (final b in c.blockers)
+          for (final b in [...c.blockers, ...c.grantBlockers])
             Padding(
               padding: const EdgeInsets.only(top: Space.sm),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1435,7 +1438,15 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
   Future<void> _issue() async {
     final j = _job!;
     final today = DateTime.now();
-    var decision = _check?.canGrant == true ? 'granted' : 'conditional';
+    // Only the decisions this set may take (a stationary container is granted
+    // or refused: r 6.24 is for locations); a job that cannot be granted
+    // starts on the next one allowed, never on a decision it cannot take.
+    final decisions = _check?.decisions ?? IssuanceCheck.allDecisions;
+    var decision = _check?.canGrant == true
+        ? 'granted'
+        : decisions.contains('conditional')
+            ? 'conditional'
+            : 'refused';
     var issueDate = DateTime(today.year, today.month, today.day);
     var expiry = DateTime(today.year + 1, today.month, today.day);
     // Reg 6.24(2): the conditions are met within 3 months of issue. Offered at
@@ -1447,9 +1458,9 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     final prefix = j.holderAuthorisationNumber ?? CurrentUser.authorisationNumber;
     final number = TextEditingController(text: '$prefix-${today.year}-${j.id.toString().padLeft(4, '0')}');
     final issuedTo = TextEditingController(
-        text: '${j.subject['Name'] ?? j.subject['Full Name of PCBU'] ?? j.clientName}');
+        text: '${j.subject['Name'] ?? j.subject['Full Name of PCBU'] ?? j.subject['Legal Entity Name'] ?? j.clientName}');
     final appliesTo = TextEditingController(
-        text: '${j.subject['Company'] ?? j.subject['Company/Legal Entity'] ?? j.address ?? j.locationName}');
+        text: '${j.subject['Company'] ?? j.subject['Company/Legal Entity'] ?? j.subject['Container ID / Name'] ?? j.address ?? j.locationName}');
     final lines = TextEditingController();
 
     Widget heading(BuildContext ctx, String text) => Padding(
@@ -1479,10 +1490,17 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: decision,
-                  items: const [
-                    DropdownMenuItem(value: 'granted', child: Text('Granted')),
-                    DropdownMenuItem(value: 'conditional', child: Text('Granted subject to conditions (reg 6.24)')),
-                    DropdownMenuItem(value: 'refused', child: Text('Refused (reg 6.23)')),
+                  items: [
+                    for (final d in decisions)
+                      DropdownMenuItem(
+                        key: ValueKey('issue-decision-$d'),
+                        value: d,
+                        child: Text(switch (d) {
+                          'granted' => 'Granted',
+                          'conditional' => 'Granted subject to conditions (reg 6.24)',
+                          _ => 'Refused (reg 6.23)',
+                        }),
+                      ),
                   ],
                   onChanged: (v) => setD(() => decision = v ?? decision),
                 ),
@@ -1544,6 +1562,20 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                       label: Text('Conditions met by ${_d(conditionsDue)}'),
                     ),
                 ]),
+                // A process container's validity depends on its type, size and
+                // monitoring (SWI-18 Schedule Part 2; r1 item C-03): the
+                // certifier sets the expiry; the rule is shown, not computed.
+                if (j.kind == 'container' && decision == 'granted')
+                  Padding(
+                    key: const ValueKey('container-validity-hint'),
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: Text(
+                      'Validity (SWI-18 Schedule Part 2): below ground: 5 years with secondary containment monitored at least annually, else 1 year. '
+                      'Above ground up to 5,000 L: 5 years in a secondary containment system, else 1 year. Movable above ground: 3 years. '
+                      'On a PECPR certificate of inspection: that certificate\'s period. Anything else: 1 year. Set the expiry to match.',
+                      style: Theme.of(ctx).textTheme.bodySmall,
+                    ),
+                  ),
                 if (decision != 'granted')
                   Padding(
                     padding: const EdgeInsets.only(top: Space.sm),

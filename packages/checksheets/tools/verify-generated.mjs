@@ -105,7 +105,9 @@ for (const set of sheetSets.sets) {
     choiceKeys.add(c.key);
     if (!c.label) failures.push(`${where} choice ${c.key}: no label`);
     if (c.authorisation && !authKeys.has(c.authorisation)) failures.push(`${where} choice ${c.key}: authorisation ${c.authorisation} not in authorisation.json`);
-    if (!c.sections?.length) failures.push(`${where} choice ${c.key}: no sections`);
+    // A choice adds sections, except in a pick-one set, where one answer may
+    // add nothing ("installed from 2006": no Part B; 25 Nov 2026).
+    if (!c.sections?.length && !set.choicesExclusive) failures.push(`${where} choice ${c.key}: no sections`);
     refs(c.sections, `choice ${c.key}`);
     if (!dart.includes(`SheetSetChoice('${dartEscape(c.key)}'`)) failures.push(`DART  ${where}: choice ${c.key} missing from checksheets.g.dart`);
   }

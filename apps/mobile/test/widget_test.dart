@@ -24,7 +24,8 @@ SessionStore signedIn() => MemorySessionStore()
 void main() {
   group('generated WKS-17 templates', () {
     test('all three templates load with the expected shape', () {
-      expect(kChecksheetTemplates.length, 9); // + the site plan tab (17 Nov 2026)
+      expect(kChecksheetTemplates.length, 10); // + the site plan tab (17 Nov 2026) + process containers (25 Nov 2026)
+      expect(kTemplatesByCode['scs-process-containers']!.itemCount, 56);
       final general = kTemplatesByCode['wks17-general']!;
       expect(general.sections.length, 8);
       expect(general.itemCount, 36);

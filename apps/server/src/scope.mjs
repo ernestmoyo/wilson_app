@@ -47,7 +47,13 @@ export function validateChoices(set, input) {
   const keys = new Set(offered.map((c) => c.key));
   const bad = given.filter((k) => typeof k !== 'string' || !keys.has(k));
   if (bad.length) return { error: `unknown scope choice: ${bad.map((k) => JSON.stringify(k)).join(', ')}` };
-  return { choices: [...new Set(given)].sort() };
+  const unique = [...new Set(given)].sort();
+  // A set whose choices describe one fact (a process container is either
+  // pre-2006 or not: 25 Nov 2026) takes exactly one.
+  if (set.choicesExclusive && unique.length > 1) {
+    return { error: `pick one scope for "${set.name ?? set.key}": ${offered.map((c) => c.label ?? c.key).join(' or ')}` };
+  }
+  return { choices: unique };
 }
 
 /**
@@ -94,6 +100,45 @@ export function excludedSections(set, choices, pinnedCodes = null) {
  * review", Tatenda 17 Nov 2026) is, whatever was asked, and the flag is
  * locked on; otherwise the certifier's tick decides, as before.
  */
+/**
+ * The outcome rules of a set (stationary containers, 25 Nov 2026): which
+ * decisions it may take, and what a grant must carry. A set without
+ * `outcome` keeps every decision and no extra requirement, as before.
+ * Returns { decisions, problems: [{ error, clause }] } for a proposed issue.
+ */
+const realDate = (v) => {
+  const s = String(v ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : d;
+};
+
+export function outcomeCheck(set, { decision, subject, expiryDate, issueDate } = {}) {
+  const o = set?.outcome;
+  const decisions = o?.decisions ?? ['granted', 'conditional', 'refused'];
+  const problems = [];
+  if (!o) return { decisions, problems };
+  if (decision && !decisions.includes(decision)) {
+    problems.push({
+      error: `a ${set.name ?? set.key} certificate is ${decisions.join(' or ')}: a conditional certificate is only for a hazardous substance location`,
+      clause: o.clause ?? 'r 6.24(1)',
+    });
+  }
+  if (decision === 'granted' || decision == null) {
+    const s = subject && typeof subject === 'object' ? subject : {};
+    const missing = (o.requiredSubject ?? []).filter((k) => s[k] == null || String(s[k]).trim() === '');
+    if (missing.length) problems.push({ error: `the certificate must show: ${missing.join('; ')}`, clause: 'r 17.97(1)', grantOnly: true });
+    if (o.requiresExpiry && decision === 'granted') {
+      // A real calendar date (2027-02-31 is not), after the issue date.
+      const exp = realDate(String(expiryDate ?? '').slice(0, 10));
+      const iss = realDate(String(issueDate ?? '').slice(0, 10));
+      if (!exp) problems.push({ error: 'the certificate must show the date it expires (yyyy-mm-dd)', clause: 'r 17.97(1)(h)', grantOnly: true });
+      else if (iss && exp <= iss) problems.push({ error: 'the expiry date must be after the issue date', clause: 'r 17.97(1)(h)', grantOnly: true });
+    }
+  }
+  return { decisions, problems };
+}
+
 export function peerReviewFor(set, asked) {
   const always = set?.peerReview === 'always';
   return { required: always || asked === true, locked: always };

@@ -113,8 +113,8 @@ export interface ChecksheetSheet {
   scopeOfAuthorisation: { heading: string | null; text: string | null; confirmation: string | null } | null;
   reference: string | null;
   footer: string | null;
-  /** location | handler | cylinder: what the sheet is about. */
-  kind: 'location' | 'handler' | 'cylinder';
+  /** location | handler | cylinder | container: what the sheet is about. */
+  kind: 'location' | 'handler' | 'cylinder' | 'container';
   subjectBlockTitle: string | null;
   /** The labels of the block above the items (site block, applicant, PCBU), verbatim. */
   subjectBlock: readonly { label: string; options?: readonly string[] }[];

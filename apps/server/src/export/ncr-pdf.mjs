@@ -80,7 +80,9 @@ export function renderNonCompliancePdf({ job, items }, { logoPath = null, compan
   if (!items.length) {
     para('No non-compliances recorded for this job.', { font: F.b, size: 11, color: C.green });
   } else {
-    para("The following requirements were found not to be met at the site visit. Each is shown in the check sheet's own words, with the reason recorded and the corrective action raised. A compliance certificate cannot issue until every item is resolved or carried as a condition (regulations 6.24 and 13.39).");
+    para("The following requirements were found not to be met at the site visit. Each is shown in the check sheet's own words, with the reason recorded and the corrective action raised. " + (job.conditionAllowed === false
+      ? 'A compliance certificate cannot issue until every item is resolved; otherwise it is refused (regulation 6.23(2)).'
+      : 'A compliance certificate cannot issue until every item is resolved or carried as a condition (regulations 6.24 and 13.39).'));
     y += 8;
     // ── the table ──
     const cols = [{ h: '#', w: 20 }, { h: 'Sheet / item', w: 92 }, { h: 'Requirement', w: 190 }, { h: 'Reason not met', w: 112 }];

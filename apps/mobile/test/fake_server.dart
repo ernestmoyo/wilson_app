@@ -362,6 +362,13 @@ class FakeServer {
           {'key': 'class_3_2_4', 'kind': 'location', 'name': 'Location: classes 3.2 and 4', 'templates': ['wks17-general', 'wks17-class-3-2-and-4'], 'authorised': true, 'authorisationEntry': {'regulation': 'Regulation 10.36'}},
           {'key': 'handler_6', 'kind': 'handler', 'name': 'Certified handler: class 6', 'templates': ['ch-class-6-handler-assessment'], 'authorised': true, 'authorisationEntry': {'regulation': 'Regulation 4.1'}},
           {'key': 'cylinder_fern', 'kind': 'cylinder', 'name': 'Cylinder importation: fire extinguishers (FERN)', 'templates': ['ci-cylinder-importation-fern'], 'authorised': true, 'authorisationEntry': {'regulation': 'Regulation 15.16'}},
+          {'key': 'scs_process_containers', 'kind': 'container', 'name': 'Stationary container system: process container',
+           'templates': ['scs-process-containers', 'site-plan'], 'authorised': true, 'authorisationEntry': {'regulation': 'Regulation 17.91(2)(e)'},
+           'peerReview': 'always', 'choicesExclusive': true,
+           'choices': [
+             {'key': 'from_2006', 'label': 'Installed on or after 1 July 2006'},
+             {'key': 'pre_2006', 'label': 'Pre-2006 (existing) system'},
+           ]},
         ],
         'planned': [],
         'certifier': {'number': 'TST100250'},
