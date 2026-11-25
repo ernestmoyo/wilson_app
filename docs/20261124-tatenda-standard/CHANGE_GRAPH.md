@@ -132,3 +132,14 @@ Round 1 (fable, 24 Nov), on the plan above. Each point was checked against the c
 | R4 | Rollback is not clean: the seed never restores `current` | **Roll forward only**, stated in the deploy request. The seed updates two live `checksheet_template` rows on boot |
 | R5 | `pinned_sheets` should group by code **and** revision | Fixed (ORDER BY and grouping) |
 | R6 | Mixed editions via `inspection.add_template` are untested. The site plan rev-1 revisionNote now lives only in git. The new test asserts literal wording | Noted. Low |
+
+## Questions re-checked (25 Nov, adviser round 3)
+
+Owner: "some of the things you are asking you already know". Re-checked against the regs, the r1 source and earlier instructions.
+
+- **Transitional clause found (legislation.govt.nz, read in browser 25 Nov):** Schedule 1 Part 3, inserted by SL 2026/207 reg 21(a). Cl 55 defines the 2009 / 2022 standards and the commencement date (30 July 2026). **Cl 56:** a PCBU using class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C that set up a hazardous area before 30 July 2026, **or sets one up before 30 July 2029**, may comply with the 2009 or the 2022 standard.
+- **F5 (new): the deployed note is too narrow.** It covers only existing areas and names no clause. Fix: a new revision of class 2/3.1 item 3.1 and site plan item 2.2 that names cl 56 and the 30 July 2029 cut-off. Waits on the owner's go.
+- Q2 (open jobs): settled. 2009 stays lawful under cl 56. Note the cl 56 basis in the item comment before a certificate is issued.
+- Q4 (tank rows): **reversed: drop them.** All four (17.91(2)(b)(iv),(v), 17.78(2)(b), 17.75) are stationary-tank provisions, and r1 has none of them (20261117 F6). r1 S-06 already routes a tank to its own sheet.
+- Q5 (conditional / certificate contents): settled by statute. Grant or refuse only (r 6.23, 6.24 is for locations only). Contents are r 17.97(1)(a)–(j), with a copy to WorkSafe within 15 working days.
+- Process container Q1, Q2, Q4, Q5 (20261020): decided (SWI-17 cl 5, r 17.91(2)(e), order kept, one Due column). **Only Q3 goes to Bryan**: will he sign on "unknown — estimated" nameplate data?
