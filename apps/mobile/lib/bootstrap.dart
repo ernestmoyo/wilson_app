@@ -209,7 +209,13 @@ List<ChecksheetTemplate> templatesFor(String? classKey) {
 /// progress (17 Nov 2026, F2; the server refuses answers outside the pins).
 /// An open inspection with no pins (older data) shows the class set without
 /// the site plan tab, which arrived after pins did; the server refuses it there.
-List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedCodes, {bool open = false}) {
+///
+/// [pinnedSheets] is the job payload's `pinned_sheets` (24 Nov 2026, B5): for
+/// a pin whose revision has been superseded, the sections and items it was
+/// opened on. They replace the compiled ones, so the screen shows the wording
+/// the answers are filed against, not a newer revision's.
+List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedCodes,
+    {bool open = false, List? pinnedSheets}) {
   if (pinnedCodes == null || pinnedCodes.isEmpty) {
     final all = templatesFor(classKey);
     return open ? [for (final t in all) if (t.code != 'site-plan') t] : all;
@@ -218,7 +224,65 @@ List<ChecksheetTemplate> templatesForJob(String? classKey, List<String>? pinnedC
   final ordered = [...set.where(pinnedCodes.contains), ...pinnedCodes.where((c) => !set.contains(c))];
   final known = [for (final code in ordered) ?kTemplatesByCode[code]];
   // Pins this build does not know at all (a newer server): never an empty sheet.
-  return known.isEmpty ? templatesForJob(classKey, null, open: true) : known;
+  if (known.isEmpty) return templatesForJob(classKey, null, open: true);
+  final pinned = <String, ChecksheetTemplate>{};
+  for (final p in pinnedSheets ?? const []) {
+    final t = p is Map ? _pinnedTemplate(p) : null;
+    if (t != null) pinned[t.code] = t;
+  }
+  return [for (final t in known) pinned[t.code] ?? t];
+}
+
+/// One `pinned_sheets` entry as a template: the compiled sheet nodes (title,
+/// banner, declaration…) with the pinned sections and items. Null when the
+/// code is unknown or the entry is not usable, so the compiled one stays.
+ChecksheetTemplate? _pinnedTemplate(Map p) {
+  final base = kTemplatesByCode['${p['code']}'];
+  final rawSections = p['sections'];
+  if (base == null || rawSections is! List || rawSections.isEmpty) return null;
+  try {
+    final sections = [
+      for (final s in rawSections.cast<Map>())
+        ChecksheetSection(
+          ordinal: (s['ordinal'] as num).toInt(),
+          number: s['number'] as String?,
+          title: '${s['title']}',
+          items: [
+            for (final i in (s['items'] as List).cast<Map>())
+              ChecksheetItem(
+                ordinal: (i['ordinal'] as num).toInt(),
+                number: i['number'] as String?,
+                regulationRefs: [for (final r in (i['regulation_refs'] as List? ?? const [])) '$r'],
+                regulationRefsByClass: i['regulation_refs_by_class'] is Map
+                    ? {
+                        for (final e in (i['regulation_refs_by_class'] as Map).entries)
+                          '${e.key}': [for (final r in (e.value as List)) '$r'],
+                      }
+                    : null,
+                regulationRaw: i['regulation_raw'] as String?,
+                guidanceUrl: i['guidance_url'] as String?,
+                action: '${i['action']}',
+                records: '${i['records']}',
+                evidenceRequired: i['evidence_required'] == true,
+              ),
+          ],
+        ),
+    ];
+    if (sections.isEmpty) return null;
+    return ChecksheetTemplate(
+      code: base.code,
+      title: base.title,
+      psReference: base.psReference,
+      classScope: base.classScope,
+      revision: p['revision'] is num ? (p['revision'] as num).toInt() : base.revision,
+      status: 'superseded',
+      sheet: base.sheet,
+      sheetByClass: base.sheetByClass,
+      sections: sections,
+    );
+  } catch (_) {
+    return null;
+  }
 }
 
 /// location | handler | cylinder for a sheet set key.
@@ -272,7 +336,12 @@ Future<Inspection> openInspectionForJob(ApiClient api, SyncService sync, int job
       final inspections = (job.raw['inspections'] as List?) ?? const [];
       final codes = inspections.isEmpty ? null : (inspections.first as Map)['template_codes'] as List?;
       return codes?.map((c) => '$c').toList();
-    }(), open: ((job.raw['inspections'] as List?) ?? const []).isNotEmpty),
+    }(),
+        open: ((job.raw['inspections'] as List?) ?? const []).isNotEmpty,
+        pinnedSheets: () {
+          final inspections = (job.raw['inspections'] as List?) ?? const [];
+          return inspections.isEmpty ? null : (inspections.first as Map)['pinned_sheets'] as List?;
+        }()),
   )..jobId = job.jobId;
 
   // Opening the sheet from "Start site inspection" walks the job to stage 4.

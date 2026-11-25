@@ -3,7 +3,7 @@
   "title": "Site Plan",
   "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",
   "classScope": [],
-  "revision": 1,
+  "revision": 2,
   "effectiveFrom": null,
   "supersededBy": null,
   "status": "draft",
@@ -103,6 +103,18 @@
         "where": "site-plan 2.2, 2.3, 2.4",
         "what": "every class given its own reference (its Part's site plan paragraph where the row does not apply, answered N/A), so the verbatim cell, which cites the class 5.2 regulation 12.34 that is left out (Q3), is never printed",
         "when": "2026-11-17"
+      },
+      {
+        "where": "section 2 item 2 action",
+        "from": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009",
+        "to": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
+        "reason": "Reg 10.6(1)(a) replaced on 30 July 2026 by reg 6 of the Health and Safety at Work (Hazardous Substances) Amendment Regulations 2026 (SL 2026/207): AS/NZS 60079.10.1:2009 → 2022. Raised by Tatenda 18 and 23 Nov 2026; Bryan agreed 24 Nov 2026"
+      },
+      {
+        "where": "section 2 item 2 records",
+        "from": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009",
+        "to": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the site plan or the certifier’s record says so",
+        "reason": "Reg 10.6(1)(a) replaced on 30 July 2026 by reg 6 of the Health and Safety at Work (Hazardous Substances) Amendment Regulations 2026 (SL 2026/207): AS/NZS 60079.10.1:2009 → 2022. Raised by Tatenda 18 and 23 Nov 2026; Bryan agreed 24 Nov 2026"
       }
     ],
     "notImported": [
@@ -136,8 +148,36 @@
         "effect": "section 2 items 5-7 carry the three checks the portal makes today (plan specific to the place and accurate; elevation drawings where relevant; separate drawings for complex sites)"
       }
     ],
-    "revisionNote": "Rev 1 draft (17 Nov 2026): Tatenda's Site plan checksheet (5 Nov) and the SCC Site Plans tab of T025 combined into one template with three scope sections (B4): Common (7), Hazardous substance location (4 + the 3 kept checks of general section 8, Q1), Stationary container system (r 17.80(1)(a)-(h)). Regulations per class to the exact sub-paragraph (B6); class_5_1 cites 12.8(5)(b), not 13.34(5)(b) (F12). A class key absent from regulationRefsByClass means the row does not apply to that class: answer N/A with a reason. Kept outside data/ until wired (B11, F14).",
-    "note": "Template only: no client values, comments, pictures, signatures or third-party branding were extracted."
+    "revisionNote": "AS/NZS 60079.10.1:2022 per reg 10.6(1)(a) as replaced by SL 2026/207",
+    "note": "Template only: no client values, comments, pictures, signatures or third-party branding were extracted.",
+    "supersedes": {
+      "revision": 1,
+      "contentHash": "7cc2010e872d60acef2b6b10d9b3e8b6ba27981b93aee6bb75cf77f0b9d2108a",
+      "workbook": null,
+      "sheet": null,
+      "reconciledFrom": [
+        {
+          "path": "docs/20261117/Site plan checksheet.xlsx",
+          "workbook": "Site plan checksheet.xlsx",
+          "sheet": "Site plan assessment",
+          "cells": "A1, A2, A8:E8, A9:C20",
+          "scope": "section 1 items 1-7 (rows 9-15); section 2 items 1-4 (rows 16-19); row 20 (class 5.2) left out (B7)"
+        },
+        {
+          "path": "docs/20261117/Checksheet Stationary Container Systems T025 - SAT 201.xlsx",
+          "workbook": "Checksheet Stationary Container Systems T025 - SAT 201.xlsx",
+          "sheet": "SCC Site Plans",
+          "cells": "A1, A7:E7, A8:C14, A16:C30",
+          "scope": "rows 8-14 confirm section 1 items 1-7 (same text as the site plan sheet); section 3 items 1-8 (rows 16, 18, 20, 22, 24, 26, 28, 30)"
+        },
+        {
+          "path": "packages/checksheets/data/wks17-general.template.json",
+          "sheet": "Locations General",
+          "via": "wks17-general revision 4, section 8 items 1 and 2",
+          "scope": "section 2 items 5-7 (owner answer Q1 = keep the three checks the portal makes today); records wording for section 1 items 5 and 6"
+        }
+      ]
+    }
   },
   "sheet": {
     "title": "Site Plan Checklist - Hazardous Substances",
@@ -297,8 +337,8 @@
           "regulationRefs": [],
           "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
           "guidanceUrl": null,
-          "action": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009",
-          "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009",
+          "action": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
+          "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the site plan or the certifier’s record says so",
           "evidenceRequired": true,
           "regulationRefsByClass": {
             "class_2_3": [

@@ -352,6 +352,47 @@ export function defaultEvidenceStore() {
   return diskEvidenceStore();
 }
 
+/**
+ * The wording an open inspection was opened on (24 Nov 2026, B5).
+ *
+ * The app draws item text from its compiled templates, keyed by code. For a
+ * pin whose template has since been superseded, that compiled text is a newer
+ * revision's, so each inspection row gains `pinned_sheets`: the superseded
+ * pins' sections and items, which the app draws instead. Current pins are not
+ * sent; they match the compiled text.
+ */
+async function withPinnedSheets(db, inspections) {
+  if (!inspections.length) return inspections;
+  const r = await db.query(
+    `SELECT p.inspection_id, t.code, t.revision, s.ordinal AS section_ordinal, s.number AS section_number,
+            s.title AS section_title, i.ordinal, i.number, i.regulation_refs, i.regulation_refs_by_class,
+            i.regulation_raw, i.guidance_url, i.action, i.records, i.evidence_required
+       FROM inspection_template p
+       JOIN checksheet_template t ON t.id = p.template_id
+       JOIN checksheet_section s ON s.template_id = t.id
+       JOIN checksheet_item i ON i.section_id = s.id
+      WHERE p.inspection_id = ANY($1::bigint[]) AND t.status = 'superseded'
+      ORDER BY p.inspection_id, t.code, t.revision, s.ordinal, i.ordinal`,
+    [inspections.map((x) => x.id)]);
+  const byInspection = new Map();
+  for (const row of r.rows) {
+    const sheets = byInspection.get(String(row.inspection_id)) ?? [];
+    byInspection.set(String(row.inspection_id), sheets);
+    let sheet = sheets.at(-1);
+    if (sheet?.code !== row.code || sheet?.revision !== row.revision) sheets.push(sheet = { code: row.code, revision: row.revision, sections: [] });
+    let section = sheet.sections.at(-1);
+    if (section?.ordinal !== row.section_ordinal) {
+      sheet.sections.push(section = { ordinal: row.section_ordinal, number: row.section_number, title: row.section_title, items: [] });
+    }
+    section.items.push({
+      ordinal: row.ordinal, number: row.number, regulation_refs: row.regulation_refs ?? [],
+      regulation_refs_by_class: row.regulation_refs_by_class, regulation_raw: row.regulation_raw,
+      guidance_url: row.guidance_url, action: row.action, records: row.records, evidence_required: row.evidence_required,
+    });
+  }
+  return inspections.map((x) => ({ ...x, pinned_sheets: byInspection.get(String(x.id)) ?? [] }));
+}
+
 /** Routes a device may call before it has signed in. */
 const PUBLIC_PATHS = new Set(['/api/health', '/api/auth/login', '/api/templates', '/api/sync/event-types']);
 const isPublic = (req) =>
@@ -808,7 +849,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     res.json({
       ...review,
       ...j.rows[0],
-      inspections: insp.rows,
+      inspections: await withPinnedSheets(db, insp.rows),
       findings: findings.rows,
       findingCounts: counts,
       evidence: evidence.rows.map((e) => ({ ...e, file_name: fileNames.get(String(e.id)) ?? null })),

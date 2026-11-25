@@ -891,7 +891,7 @@ const ChecksheetTemplate kSitePlan = ChecksheetTemplate(
   title: 'Site Plan',
   psReference: 'Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard',
   classScope: [],
-  revision: 1,
+  revision: 2,
   status: 'draft',
   sheet: SheetMeta(
     title: 'Site Plan Checklist - Hazardous Substances',
@@ -1093,8 +1093,8 @@ const ChecksheetTemplate kSitePlan = ChecksheetTemplate(
           regulationRefsByClass: {'class_2_3': ['10.26(4)(b)(ii)'], 'class_3_2_4': ['10.26(4)(b)(ii)'], 'class_6_8': ['13.34(5)(b)'], 'class_5_1': ['12.8(5)(b)']},
           regulationRaw: '10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)',
           guidanceUrl: null,
-          action: 'Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2009',
-          records: 'A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2009',
+          action: 'Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022',
+          records: 'A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the site plan or the certifier’s record says so',
           evidenceRequired: true,
         ),
         ChecksheetItem(
@@ -1257,7 +1257,7 @@ const ChecksheetTemplate kWks17Class2And31Substances = ChecksheetTemplate(
   title: 'Check sheet Location Class 2 and 3.1 substances',
   psReference: 'Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard',
   classScope: [],
-  revision: 2,
+  revision: 3,
   status: 'draft',
   sheet: SheetMeta(
     title: 'Check sheet Location Class 2 and 3.1 substances',
@@ -1328,8 +1328,8 @@ const ChecksheetTemplate kWks17Class2And31Substances = ChecksheetTemplate(
           regulationRefsByClass: null,
           regulationRaw: '10.6(1)(a)',
           guidanceUrl: null,
-          action: 'Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2009',
-          records: 'A note as to whether the hazardous area is compliant',
+          action: 'Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022',
+          records: 'A note as to whether the hazardous area is compliant. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the note says so',
           evidenceRequired: false,
         ),
         ChecksheetItem(

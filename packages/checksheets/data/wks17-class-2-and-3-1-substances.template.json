@@ -3,7 +3,7 @@
   "title": "Check sheet Location Class 2 and 3.1 substances",
   "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",
   "classScope": [],
-  "revision": 2,
+  "revision": 3,
   "effectiveFrom": null,
   "supersededBy": null,
   "status": "draft",
@@ -42,16 +42,28 @@
         "from": null,
         "to": "Section 2/2",
         "reason": "sheet 2 of 2 in this workbook"
+      },
+      {
+        "where": "section 3 item 1 action",
+        "from": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2009",
+        "to": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
+        "reason": "Reg 10.6(1)(a) replaced on 30 July 2026 by reg 6 of the Health and Safety at Work (Hazardous Substances) Amendment Regulations 2026 (SL 2026/207): AS/NZS 60079.10.1:2009 → 2022. Raised by Tatenda 18 and 23 Nov 2026; Bryan agreed 24 Nov 2026"
+      },
+      {
+        "where": "section 3 item 1 records",
+        "from": "A note as to whether the hazardous area is compliant",
+        "to": "A note as to whether the hazardous area is compliant. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the note says so",
+        "reason": "Reg 10.6(1)(a) replaced on 30 July 2026 by reg 6 of the Health and Safety at Work (Hazardous Substances) Amendment Regulations 2026 (SL 2026/207): AS/NZS 60079.10.1:2009 → 2022. Raised by Tatenda 18 and 23 Nov 2026; Bryan agreed 24 Nov 2026"
       }
     ],
     "supersedes": {
-      "revision": 1,
-      "contentHash": "15043433f27e2c873311a8e2af38e8d6e0372f5a4974c371a9f9bdada231dbf6",
-      "workbook": "Abecca Class 2 and 3 location checksheets with feedback.xlsx",
+      "revision": 2,
+      "contentHash": "d5d4dfbfdea3ee6e779c5dfd92c2d6dd06892d389aaaf5b0ef7e9800e34ee4ff",
+      "workbook": "Class 3.1 r10.34 LCC Mock Assessment Checksheet.xlsx",
       "sheet": "Class 2 and 3.1 substances",
       "reconciledFrom": null
     },
-    "revisionNote": "Class 3.1 r10.34 LCC workbook (doc control 2026-04-25): declaration and scope cite Regulation 10.34 (was 17.91); 11.33(1)€ reads 11.33(1)(e) in this workbook; 10.6(1)(a)) cleaned. Item wording unchanged. The Class 2.1.1 r10.34 workbook's class tab is identical apart from its doc control date (2026-03-25) and the uncorrected € sign."
+    "revisionNote": "AS/NZS 60079.10.1:2022 per reg 10.6(1)(a) as replaced by SL 2026/207"
   },
   "sheet": {
     "title": "Check sheet Location Class 2 and 3.1 substances",
@@ -133,8 +145,8 @@
           ],
           "regulationRaw": "10.6(1)(a)",
           "guidanceUrl": null,
-          "action": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2009",
-          "records": "A note as to whether the hazardous area is compliant",
+          "action": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
+          "records": "A note as to whether the hazardous area is compliant. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the note says so",
           "evidenceRequired": false
         },
         {
