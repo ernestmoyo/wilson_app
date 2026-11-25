@@ -1042,7 +1042,7 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
     "title": "Site Plan",
     "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",
     "classScope": [],
-    "revision": 2,
+    "revision": 3,
     "status": "draft",
     "sheet": {
       "title": "Site Plan Checklist - Hazardous Substances",
@@ -1238,8 +1238,8 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
             },
             "regulationRaw": "10.26(4)(b) 12.8(5)(b) 12.34(5)(b) 13.34(5)(b)",
             "guidanceUrl": null,
-            "action": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
-            "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the site plan or the certifier’s record says so",
+            "action": "Hazardous areas delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022 or, where Schedule 1 clause 56 of the Regulations applies, AS/NZS 60079.10.1:2009 (IEC 60079.10.1:2009)",
+            "records": "A copy of the site plan showing every hazardous area within the workplace, delineated in accordance with the edition that applies. Clause 56 (inserted by SL 2026/207) applies to a hazardous area for a class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C substance established before 30 July 2029. Where an area relies on the 2009 edition, the site plan or the certifier’s record says so and records when the hazardous area was established",
             "evidenceRequired": true
           },
           {
@@ -1492,7 +1492,7 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
     "title": "Check sheet Location Class 2 and 3.1 substances",
     "psReference": "Health and Safety at Work (Hazardous Substances—Location Compliance Certification for Classes 2 to 6, and 8) Performance Standard",
     "classScope": [],
-    "revision": 3,
+    "revision": 4,
     "status": "draft",
     "sheet": {
       "title": "Check sheet Location Class 2 and 3.1 substances",
@@ -1581,8 +1581,8 @@ export const CHECKSHEET_TEMPLATES: readonly ChecksheetTemplate[] = [
             ],
             "regulationRaw": "10.6(1)(a)",
             "guidanceUrl": null,
-            "action": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022",
-            "records": "A note as to whether the hazardous area is compliant. Where an existing hazardous area relies on the 2009 edition under the transitional provisions in Schedule 1 of the Regulations (inserted by SL 2026/207), the note says so",
+            "action": "Verify whether the hazardous area is delineated in accordance with AS/NZS 60079.10.1:2022 (IEC 60079.10.1:2022), including AS/NZS IEC 60079.10.1:2022 Sup 1:2022 or, where Schedule 1 clause 56 of the Regulations applies, AS/NZS 60079.10.1:2009 (IEC 60079.10.1:2009)",
+            "records": "A note as to whether the hazardous area is compliant. Clause 56 (inserted by SL 2026/207) applies to a hazardous area for a class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C substance established before 30 July 2029. Where the area relies on the 2009 edition, the note says so and records when the hazardous area was established",
             "evidenceRequired": false
           },
           {

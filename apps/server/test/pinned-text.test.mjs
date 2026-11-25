@@ -52,7 +52,7 @@ const open = async ({ jobId, hsLocationId }) => {
 const payload = async (jobId) => (await api.get(`/api/jobs/${jobId}`).set(H)).body.inspections[0];
 
 // The seeded sheets cite the standard reg 10.6(1)(a) cites since 30 July 2026 (SL 2026/207).
-await step('the seeded class 2/3.1 item 3.1 and site plan item 2.2 cite AS/NZS 60079.10.1:2022, not 2009', async () => {
+await step('the seeded class 2/3.1 item 3.1 and site plan item 2.2 cite AS/NZS 60079.10.1:2022, and 2009 only under Schedule 1 clause 56', async () => {
   const r = await db.query(
     `SELECT t.code, s.ordinal AS so, i.ordinal AS io, i.action, i.records FROM checksheet_item i
        JOIN checksheet_section s ON s.id = i.section_id JOIN checksheet_template t ON t.id = s.template_id
@@ -61,13 +61,19 @@ await step('the seeded class 2/3.1 item 3.1 and site plan item 2.2 cite AS/NZS 6
   expect(r.rows.length === 2, `found ${r.rows.length} items`);
   for (const x of r.rows) {
     expect(/60079\.10\.1:2022/.test(x.action), `${x.code} ${x.so}.${x.io} action: ${x.action}`);
-    expect(!/2009/.test(x.action), `${x.code} ${x.so}.${x.io} action still names 2009`);
-    expect(/transitional/.test(x.records), `${x.code} ${x.so}.${x.io} records lack the transitional note`);
+    // Schedule 1 cl 56 (SL 2026/207): 2009 is lawful only where cl 56 applies, and the action names 2022 first.
+    expect(x.action.indexOf('2022') < x.action.indexOf('2009'), `${x.code} ${x.so}.${x.io} action must name 2022 first`);
+    expect(/where Schedule 1 clause 56 of the Regulations applies, AS\/NZS 60079\.10\.1:2009/.test(x.action),
+      `${x.code} ${x.so}.${x.io} action names 2009 without clause 56`);
+    expect(/established before 30 July 2029/.test(x.records), `${x.code} ${x.so}.${x.io} records lack the cl 56 date`);
+    expect(/2\.1\.1A, 2\.1\.1B, 2\.1\.2A, 3\.1A, 3\.1B or 3\.1C/.test(x.records), `${x.code} ${x.so}.${x.io} records lack the cl 56 classes`);
+    expect(/records when the hazardous area was established/.test(x.records), `${x.code} ${x.so}.${x.io} records do not ask when the area was established`);
   }
   const all = await db.query(
     `SELECT count(*)::int AS n FROM checksheet_item i JOIN checksheet_section s ON s.id = i.section_id
-       JOIN checksheet_template t ON t.id = s.template_id WHERE t.status = 'current' AND i.action LIKE '%60079.10.1:2009%'`);
-  expect(all.rows[0].n === 0, `${all.rows[0].n} current items still cite the 2009 edition in the action`);
+       JOIN checksheet_template t ON t.id = s.template_id
+      WHERE t.status = 'current' AND i.action LIKE '%60079.10.1:2009%' AND i.action NOT LIKE '%Schedule 1 clause 56%'`);
+  expect(all.rows[0].n === 0, `${all.rows[0].n} current items cite the 2009 edition without clause 56`);
 });
 
 // Opened before the new revision: pinned to today's class 2/3.1 sheet.

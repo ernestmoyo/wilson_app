@@ -143,3 +143,21 @@ Owner: "some of the things you are asking you already know". Re-checked against 
 - Q4 (tank rows): **reversed: drop them.** All four (17.91(2)(b)(iv),(v), 17.78(2)(b), 17.75) are stationary-tank provisions, and r1 has none of them (20261117 F6). r1 S-06 already routes a tank to its own sheet.
 - Q5 (conditional / certificate contents): settled by statute. Grant or refuse only (r 6.23, 6.24 is for locations only). Contents are r 17.97(1)(a)–(j), with a copy to WorkSafe within 15 working days.
 - Process container Q1, Q2, Q4, Q5 (20261020): decided (SWI-17 cl 5, r 17.91(2)(e), order kept, one Due column). **Only Q3 goes to Bryan**: will he sign on "unknown — estimated" nameplate data?
+
+## Clause 56 correction (25 Nov, owner: "deploy, make necessary corrections")
+
+New revisions: class 2/3.1 rev 4 (live will number it 6), site plan rev 3 (live 3).
+- **Action** of both items: the 2022 standard "or, where Schedule 1 clause 56 of the Regulations applies, AS/NZS 60079.10.1:2009 (IEC 60079.10.1:2009)". A lawful 2009 area is no longer forced to a "no".
+- **Records**: cl 56 applies to a hazardous area for class 2.1.1A, 2.1.1B, 2.1.2A, 3.1A, 3.1B or 3.1C established before 30 July 2029. Where it relies on 2009, the record says so and when the area was established.
+
+**Adviser round 4**, on the first draft:
+1. The action must allow 2009. Done.
+2. Use "established", not "set up". Done.
+3. Record when the area was established. Done.
+4. Confirm cl 56 has only (1) and (2). Confirmed on the page.
+5. The class list does not mislead. No change.
+6. The reason overstated. Reworded.
+7. Cite "2009" as defined in cl 55 (AS/NZS 60079.10.1:2009, IEC 60079.10.1:2009). Done.
+8. Tests: added cl 56 / date / classes / "established" assertions. Pinned old wording is covered by the existing pin steps.
+
+**Results**: 22 server suites green, 205 Flutter tests green, checksheets verify OK. The web bundle carries "Schedule 1 clause 56".
