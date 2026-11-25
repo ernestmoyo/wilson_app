@@ -8,7 +8,7 @@ NZ hazardous substances compliance certification platform for Brian (Bryan) Wils
 - **Server:** Express + Postgres (`apps/server/`). `DATABASE_URL` (or `POSTGRES_URL`) set → real Postgres; unset → PGlite in-process (tests, local dev).
 - **Schema:** `packages/db/migrations/NNN_*.sql`, applied in order by `migrate()` (`apps/server/src/db.mjs`), recorded in `schema_migration`. Additive only.
 - **Check sheet templates:** `packages/checksheets` (extracted from Bryan's workbooks, generated seed + Dart).
-- **Live:** https://assure-safety-platform.vercel.app — Vercel project `assure-safety-platform`, Neon Postgres, Vercel Blob for evidence. DigitalOcean is prepared but not live (`docs/DIGITALOCEAN.md`, `.do/app.yaml`).
+- **Live:** https://app.assuresafety.co.nz (CNAME `app` at GoDaddy → Vercel; https://assure-safety-platform.vercel.app still works) — Vercel project `assure-safety-platform`, Neon Postgres, Vercel Blob for evidence. DigitalOcean is prepared but not live (`docs/DIGITALOCEAN.md`, `.do/app.yaml`).
 - **Retired:** `apps/api` (SQLite) and `apps/web` (React) are the old suite; do not build on them.
 
 ## Commands
