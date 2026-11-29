@@ -2073,17 +2073,19 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
 /// the system (Phase 5). Addressed to the site contact when there is one.
 Uri renewalEmail(JobRecord j, JobCertificate c) {
   String d(DateTime? x) => x == null ? '' : '${x.day} ${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][x.month - 1]} ${x.year}';
-  final where = [j.locationName, j.address].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+  final place = [j.locationName, j.address].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+  final where = place.isEmpty ? j.clientName : place;
   final body = 'Kia ora,\n\n'
       'The compliance certificate${c.certificateNumber == null ? '' : ' ${c.certificateNumber}'} for $where'
       '${c.expiryDate == null ? '' : ' expires on ${d(c.expiryDate)}'}.\n\n'
       'To keep the site certified, we should book the renewal inspection before then. '
       'Please reply with a few days that suit, and let us know of any changes at the site '
       '(substances, quantities, storage or people).\n\n'
-      'Ngā mihi,\n';
+      'Ngā mihi,\n${CurrentUser.name}\n';
   return Uri(
     scheme: 'mailto',
-    path: j.managerEmail ?? '',
+    // The site manager when known; otherwise the user picks who (contacts are per client, not per site).
+    path: j.siteManagerEmail ?? '',
     query: 'subject=${Uri.encodeComponent('Certificate renewal: $where')}&body=${Uri.encodeComponent(body)}',
   );
 }

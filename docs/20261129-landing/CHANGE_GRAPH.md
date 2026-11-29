@@ -344,3 +344,19 @@ Tests: `apps/server/test/renew.test.mjs` (7), `apps/mobile/test/renewal_test.dar
 | 6 | Uncovered classes, offers, lead source | waits on Bryan |
 | Quantity limits | Stop over the authorisation | built; four questions for Bryan |
 | Deploy | Migrations 020–022 apply on the first cold start | owner's word |
+
+### Adviser round 5 (on the renewals diff) and what was done
+
+| # | Point | Done |
+|---|---|---|
+| 1 must | A refused or issued renewal still counted as "under way" (silenced the reminder; blocked a new start) | "Under way" = linked, not closed or referred, **and no certificate of its own**, in all three places. Test. |
+| 2 must | After Start renewal the screen kept the old job's state | The job screen is keyed by its id. |
+| 3 must | Client purge would hit the new foreign key | `ON DELETE SET NULL` (021 not deployed yet). Test. |
+| 4 must | Two quick presses could make two renewals | Locked on the certificate inside the transaction, re-checked. |
+| 5 | Handler, cylinder and container jobs lost their certificate fields | Their subject and units are copied; a location's declared quantities are not. |
+| 6 | Scope choices copied unchecked | Validated; if no longer offered: "start it as a new job and choose the scope again". |
+| 7 | No audit record of who started it | `job.renew` in the event log. Test. |
+| 8 | Three rules for "under way" (reminder, map, Overview) | Reminder and job page share one; the Overview's figure still counts the certificate as due until renewed (it is). |
+| 9, 10 | Email to the first contact; empty place; no name in the sign-off | To the site manager or blank; client name fallback; signed with the user's name. |
+
+Server 28 suites green (renew 10 steps); app 260 green.

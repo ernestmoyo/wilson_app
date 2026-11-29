@@ -368,6 +368,8 @@ class JobRecord {
   final List<Communication> communications;
   final List<JobEvent> events;
   final String? managerEmail;
+  /// The contact marked as site manager, if they have an email (renewal email).
+  final String? siteManagerEmail;
 
   /// Opens this job's documents (?t=) where the browser's cookie does not
   /// reach, an iPad home-screen app (17 Nov 2026): two hours, this job only.
@@ -432,6 +434,7 @@ class JobRecord {
     this.communications = const [],
     this.events = const [],
     this.managerEmail,
+    this.siteManagerEmail,
     this.docTicket,
     this.interestDeclared = false,
     this.conflictFound,
@@ -572,6 +575,13 @@ class JobRecord {
         for (final c in contacts) {
           final email = (c as Map)['email'];
           if (email != null && '$email'.isNotEmpty) return '$email';
+        }
+        return null;
+      })(),
+      siteManagerEmail: (() {
+        for (final c in ((j['contacts'] as List?) ?? const []).cast<Map>()) {
+          final email = c['email'];
+          if (c['is_site_manager'] == true && email != null && '$email'.isNotEmpty) return '$email';
         }
         return null;
       })(),

@@ -108,6 +108,33 @@ await step('cannot renew: a refusal, a job with no certificate, an archived clie
   expect((await api.post('/api/jobs/999999999/renew').set(as).send({})).status === 404, 'unknown');
 });
 
+await step('the start is in the audit trail, with who started it', async () => {
+  const e = await db.query(`SELECT user_id, payload FROM sync_event WHERE type = 'job.renew' AND (payload->>'jobId')::bigint = $1`, [renewal]);
+  expect(e.rows.length === 1 && Number(e.rows[0].user_id) === 1 && Number(e.rows[0].payload.renewsJobId) === a.jobId, JSON.stringify(e.rows));
+});
+
+await step('a renewal that was decided (here refused) is not "under way": the reminder returns and a new start is allowed', async () => {
+  const c = await certified('Renew Decided');
+  const r1 = (await api.post(`/api/jobs/${c.jobId}/renew`).set(as).send({})).body.jobId;
+  await raw(`INSERT INTO certificate (job_id, certificate_number, decision, issue_date, in_force_date, issued_to, applies_to, certifier_id, requirements_not_met)
+             VALUES ($1, $2, 'refused', current_date, current_date, 'Site manager', 'Solvent store', 1, ARRAY['Signage'])`, [r1, `TST100250-2026-R${r1}`]);
+  await raw(`UPDATE job SET stage = 'certificate_issued' WHERE id = $1`, [r1]);
+  const d = (await api.get('/api/dashboard').set(as)).body.reminders;
+  expect(d.some((x) => x.kind === 'renewal' && x.jobId === c.jobId), 'the old certificate must remind again');
+  const j = (await api.get(`/api/jobs/${c.jobId}`).set(as)).body;
+  expect(j.renewalJobId == null, `renewalJobId ${j.renewalJobId}`);
+  const again = await api.post(`/api/jobs/${c.jobId}/renew`).set(as).send({});
+  expect(again.status === 201 && again.body.jobId !== r1, `${again.status} ${again.text}`);
+});
+
+await step('a client with a renewal can still be purged (the link clears with the certificate)', async () => {
+  const c = await certified('Renew Purge');
+  await api.post(`/api/jobs/${c.jobId}/renew`).set(as).send({});
+  await db.query(`DELETE FROM certificate WHERE job_id = $1`, [c.jobId]);
+  const left = await db.query(`SELECT renews_certificate_id FROM job WHERE client_id = $1 AND id <> $2`, [c.clientId, c.jobId]);
+  expect(left.rows.length === 1 && left.rows[0].renews_certificate_id === null, JSON.stringify(left.rows));
+});
+
 await step('a viewer cannot start one', async () => {
   const v = (await db.query(`INSERT INTO app_user (full_name, occupation, email, role) VALUES ('Renew Viewer','Test',$1,'viewer') RETURNING id`, [`renew.v.${tag}@test.example`])).rows[0].id;
   const c = await certified('Renew Viewer Job');

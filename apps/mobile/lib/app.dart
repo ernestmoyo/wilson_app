@@ -170,7 +170,9 @@ GoRouter buildRouter(AppSession app, {String? initialLocation}) {
                   path: 'jobs/:id',
                   parentNavigatorKey: rootKey,
                   builder: (context, state) => _gated(app,
-                      () => JobScreen(jobId: int.parse(state.pathParameters['id']!), sync: app.sync, onUnauthorized: app.signOut)),
+                      // Keyed by the job: going from one job to another (Start renewal) builds a
+                      // fresh screen, never the old job's state under the new id.
+                      () => JobScreen(key: ValueKey('job-screen-${state.pathParameters['id']}'), jobId: int.parse(state.pathParameters['id']!), sync: app.sync, onUnauthorized: app.signOut)),
                   routes: [
                     GoRoute(
                       path: 'sheet',

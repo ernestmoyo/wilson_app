@@ -742,7 +742,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       SELECT j.id, j.stage, j.class_key, j.opened_at, j.closed_at, j.subject, j.scope_choices,
              j.renews_certificate_id AS "renewsCertificateId",
              (SELECT r.id FROM job r WHERE r.renews_certificate_id = (SELECT id FROM certificate WHERE job_id = j.id)
-                AND r.stage NOT IN ('closed', 'referred') ORDER BY r.id DESC LIMIT 1) AS "renewalJobId",
+                AND r.stage NOT IN ('closed', 'referred') AND NOT EXISTS (SELECT 1 FROM certificate x WHERE x.job_id = r.id)
+              ORDER BY r.id DESC LIMIT 1) AS "renewalJobId",
              json_build_object('id', c.id, 'legalName', c.legal_name, 'tradingName', c.trading_name,
                                'nzbn', c.nzbn, 'companiesNumber', c.companies_number,
                                'postalAddress', c.postal_address, 'phone', c.phone,
@@ -1084,7 +1085,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     }
     const id = Number(req.params.id);
     const r = await db.query(
-      `SELECT j.client_id, j.class_key, j.scope_choices, j.peer_review_required, cl.archived_at, s.address, l.name AS location, l.summary,
+      `SELECT j.client_id, j.class_key, j.scope_choices, j.peer_review_required, j.subject, cl.archived_at, s.address, l.name AS location, l.summary,
               c.id AS certificate_id, c.decision::text AS decision
        FROM job j JOIN client cl ON cl.id = j.client_id
        LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
@@ -1100,22 +1101,40 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     if (!set || !setAuthorised(set, AUTHORISATION)) {
       return res.status(422).json({ error: `"${set?.name ?? o.class_key}" is outside the certifier's WorkSafe authorisation`, clause: 'IPS 8' });
     }
-    const under = await db.query(
-      `SELECT id FROM job WHERE renews_certificate_id = $1 AND stage NOT IN ('closed', 'referred') ORDER BY id DESC LIMIT 1`, [o.certificate_id]);
+    // The scope must still be one the set offers (a set's choices can change).
+    const scope = validateChoices(set, o.scope_choices);
+    if (scope.error) return res.status(422).json({ error: `${scope.error}: start the renewal as a new job and choose the scope again`, clause: 'IPS 8' });
+    const UNDER_WAY = `SELECT id FROM job r WHERE renews_certificate_id = $1 AND stage NOT IN ('closed', 'referred')
+                         AND NOT EXISTS (SELECT 1 FROM certificate x WHERE x.job_id = r.id) ORDER BY id DESC LIMIT 1`;
+    const under = await db.query(UNDER_WAY, [o.certificate_id]);
     if (under.rows.length) return res.json({ jobId: Number(under.rows[0].id), existing: true });
+    // Form kinds (handler, cylinder, container) carry the certificate's fields
+    // in the subject and units: copied. A location's declared maximum
+    // quantities are confirmed again, so they are left out.
+    const form = kindFor(o.class_key) !== 'location';
+    const subject = Object.fromEntries(Object.entries(o.subject ?? {}).filter(([k]) => form || !QUANTITY_KEYS.has(k)));
+    const units = form ? (await db.query(`SELECT fields FROM job_unit WHERE job_id = $1 ORDER BY ordinal`, [id])).rows.map((u) => ({ fields: u.fields })) : [];
     const subs = await db.query(
       `SELECT name, hazard_class, quantity, unit, un_number, hsno_approval, lifecycles FROM substance
        WHERE hs_location_id = (SELECT hs_location_id FROM job WHERE id = $1) ORDER BY id`, [id]);
     const out = await db.withTx(async (tx) => {
+      // One renewal per certificate, even when two presses race (adviser, 4).
+      await tx.query(`SELECT id FROM certificate WHERE id = $1 FOR UPDATE`, [o.certificate_id]);
+      const raced = await tx.query(UNDER_WAY, [o.certificate_id]);
+      if (raced.rows.length) return { jobId: raced.rows[0].id, existing: true };
       const made = await createJob(tx, {
         client: { id: o.client_id }, site: { address: o.address }, location: { name: o.location, summary: o.summary },
         classKey: o.class_key, scopeChoices: o.scope_choices, peerReviewRequired: o.peer_review_required,
+        subject: Object.keys(subject).length ? subject : undefined, units,
         substances: subs.rows.map((x) => ({ name: x.name, hazardClass: x.hazard_class, quantity: x.quantity, unit: x.unit,
           unNumber: x.un_number, hsnoApproval: x.hsno_approval, lifecycles: x.lifecycles })),
       });
       await tx.query(`UPDATE job SET renews_certificate_id = $2 WHERE id = $1`, [made.jobId, o.certificate_id]);
+      // Who started it, in the audit trail (adviser, 7).
+      await recordServerEvent(tx, req, 'job.renew', { jobId: Number(made.jobId), renewsJobId: id, certificateId: Number(o.certificate_id) });
       return made;
     });
+    if (out.existing) return res.json({ jobId: Number(out.jobId), existing: true });
     res.status(201).json({ ...out, jobId: Number(out.jobId), renewsCertificateId: Number(o.certificate_id) });
   }));
 
@@ -1522,7 +1541,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 WHERE expiry_date IS NOT NULL AND expiry_date <= (now() AT TIME ZONE 'Pacific/Auckland')::date + 180
                   -- A renewal under way (Start renewal) is the reminder answered.
                   AND NOT EXISTS (SELECT 1 FROM job r JOIN certificate rc ON rc.id = r.renews_certificate_id
-                                  WHERE rc.job_id = latest.job_id AND r.stage NOT IN ('closed', 'referred'))
+                                  WHERE rc.job_id = latest.job_id AND r.stage NOT IN ('closed', 'referred')
+                                    AND NOT EXISTS (SELECT 1 FROM certificate x WHERE x.job_id = r.id))
                 ORDER BY expiry_date`),
       db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, t.occurred_at AS since
                 FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
