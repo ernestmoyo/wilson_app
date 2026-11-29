@@ -124,9 +124,9 @@ class FakeServer {
     },
   };
   final List<String?> insightsQueries = [];
-  /// 404 by default: the board tests predate the Overview and test the board;
-  /// overview_test.dart switches it on.
-  int insightsStatus = 404;
+  /// 200: every board test runs with the Overview on the page, as users see it
+  /// (adviser 29 Nov, 4).
+  int insightsStatus = 200;
 
   /// Sections the job does not assess (scope choices not picked, or work
   /// outside the authorisation), as GET /api/jobs/:id reports them.

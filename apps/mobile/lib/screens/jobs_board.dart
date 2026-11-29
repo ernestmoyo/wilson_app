@@ -677,6 +677,7 @@ class _JobsBoardState extends State<JobsBoard> {
             final side = box.maxWidth > kReadable + 2 * Space.lg ? (box.maxWidth - kReadable) / 2 : Space.lg;
             final narrow = box.maxWidth < 600;
             return ListView(
+              key: const ValueKey('board-list'),
               padding: EdgeInsets.fromLTRB(side, Space.xl, side, 48),
               children: [
                 _welcome(openJobs, dash),

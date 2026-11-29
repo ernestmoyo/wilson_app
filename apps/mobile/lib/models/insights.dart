@@ -2,12 +2,13 @@
 // (docs/20261129-landing, B2, B9, B10).
 
 class InsightTotals {
-  final int activeJobs, waitingOnClient, inForce, renewalsDue, openNonCompliances, overdueActions;
+  final int activeJobs, waitingOnClient, inForce, renewalsDue, lapsed, openNonCompliances, overdueActions;
   const InsightTotals({
     this.activeJobs = 0,
     this.waitingOnClient = 0,
     this.inForce = 0,
     this.renewalsDue = 0,
+    this.lapsed = 0,
     this.openNonCompliances = 0,
     this.overdueActions = 0,
   });
@@ -18,6 +19,7 @@ class InsightTotals {
       waitingOnClient: n('waitingOnClient'),
       inForce: n('inForce'),
       renewalsDue: n('renewalsDue'),
+      lapsed: n('lapsed'),
       openNonCompliances: n('openNonCompliances'),
       overdueActions: n('overdueActions'),
     );
@@ -123,7 +125,7 @@ class Insights {
     ('compliance_evaluation', 'Compliance evaluation'),
     ('gap_closure', 'Client remediating'),
     ('final_validation', 'Final validation'),
-    ('certificate_issued', 'Certificate issued'),
+    ('certificate_issued', 'Decided (certificate or refusal)'),
     ('monitoring', 'Monitoring and renewal'),
   ];
 }

@@ -43,47 +43,74 @@ class _OverviewPanelState extends State<OverviewPanel> {
   }
 
   Future<void> _load() async {
+    // Only the answer for the class still chosen is shown: two quick taps
+    // never leave one class's numbers under another's chip (adviser 5).
+    final want = _class;
     try {
-      final q = _class == null ? '' : '?class=${Uri.encodeQueryComponent(_class!)}';
+      final q = want == null ? '' : '?class=${Uri.encodeQueryComponent(want)}';
       final j = await widget.api.getJson('/api/insights$q') as Map<String, dynamic>;
-      if (mounted) {
-        setState(() {
-          _data = Insights.fromJson(j);
-          _failed = false;
-        });
-      }
+      if (!mounted || want != _class) return;
+      setState(() {
+        _data = Insights.fromJson(j);
+        _failed = false;
+      });
     } catch (_) {
-      if (mounted) setState(() => _failed = true);
+      if (mounted && want == _class) setState(() => _failed = true);
     }
   }
 
   void _pick(String? key) {
     if (key == _class) return;
-    setState(() => _class = key);
+    setState(() {
+      _class = key;
+      _data = null; // never the old class's numbers under the new chip
+      _failed = false;
+    });
+    _load();
+  }
+
+  void _retry() {
+    setState(() => _failed = false);
     _load();
   }
 
   @override
   Widget build(BuildContext context) {
     final d = _data;
-    if (_failed || d == null) return const SizedBox.shrink();
     final t = Theme.of(context).textTheme;
+    final header = Padding(
+      padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
+      child: Wrap(
+        spacing: Space.md,
+        runSpacing: Space.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text('Overview', style: t.titleLarge),
+          _classChips(),
+        ],
+      ),
+    );
+    // Could not load: say so and offer a retry; the board below carries on (adviser 6).
+    if (_failed) {
+      return Column(key: const ValueKey('overview'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        header,
+        Row(key: const ValueKey('overview-error'), children: [
+          Expanded(child: Text('The overview could not be loaded.', style: t.bodyMedium?.copyWith(color: Neutral.body))),
+          TextButton(key: const ValueKey('overview-retry'), onPressed: _retry, child: const Text('Retry')),
+        ]),
+      ]);
+    }
+    if (d == null) {
+      return Column(key: const ValueKey('overview'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        header,
+        const LinearProgressIndicator(minHeight: 2),
+      ]);
+    }
     return Column(
       key: const ValueKey('overview'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
-          child: Wrap(
-            spacing: Space.md,
-            runSpacing: Space.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text('Overview', style: t.titleLarge),
-              _classChips(),
-            ],
-          ),
-        ),
+        header,
         LayoutBuilder(builder: (context, box) {
           final w = box.maxWidth;
           final cols = w >= 720 ? 4 : 2;
@@ -94,8 +121,11 @@ class _OverviewPanelState extends State<OverviewPanel> {
             // all open work, issued and monitored jobs included.
             _Kpi('kpi-active', 'Jobs in progress', tot.activeJobs, 'Not yet decided · ${tot.waitingOnClient} waiting on the client'),
             _Kpi('kpi-in-force', 'Certificates in force', tot.inForce, 'Latest per location, not expired'),
-            _Kpi('kpi-renewals', 'Renewals due in 6 months', tot.renewalsDue, 'Start 3 to 6 months before expiry',
-                tone: tot.renewalsDue > 0 ? Tone.warn : null),
+            // The same count as the renewal reminders: due within 180 days,
+            // lapsed and not renewed included (adviser 2).
+            _Kpi('kpi-renewals', 'Renewals due in 6 months', tot.renewalsDue,
+                tot.lapsed > 0 ? '${tot.lapsed} already lapsed, not renewed' : 'Start 3 to 6 months before expiry',
+                tone: tot.lapsed > 0 ? Tone.bad : (tot.renewalsDue > 0 ? Tone.warn : null)),
             _Kpi('kpi-open-nc', 'Open non-compliances', tot.openNonCompliances,
                 '${tot.overdueActions} corrective action${tot.overdueActions == 1 ? '' : 's'} overdue',
                 tone: tot.overdueActions > 0 ? Tone.bad : null),
@@ -257,7 +287,7 @@ class _OverviewPanelState extends State<OverviewPanel> {
       final when = [for (final m in d.renewals) if (m.total > 0) '${m.label(year: true)}${m.total > 1 ? ' (${m.total})' : ''}'].join(', ');
       return _sentence('renewals-sentence', '${_renewalsLine(d)}: $when.');
     }
-    return _columns('renewals-chart', d.renewals, (m, i) => [(m.total, i <= 6 ? Tone.warn.fg : Neutral.faint)]);
+    return _columns('renewals-chart', d.renewals, (m, i) => [(m.total, i < 6 ? Tone.warn.fg : Neutral.faint)]);
   }
 
   String _issuedLine(Insights d) {

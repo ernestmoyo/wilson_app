@@ -157,3 +157,28 @@ graph LR
 **Questions for Bryan (phase 4):**
 1. Hours: is it enough to record time per visit (on site, and desk time) against each job, or do you need it per person?
 2. Revenue: what should we record per job: the fee quoted, the invoice amount and date, and when it was paid? Do you invoice from Xero (or similar), so we could link rather than retype?
+
+## Found while building
+
+- **F4.** Every job creates its own `site` and `hs_location` rows (`createJob`, `app.mjs:618-621`), even a renewal at the same address. A "place" for counting is therefore client + address + location name. Typing "Rd" for "Road" makes two places; the real fix is picking an existing location on the New job form (later).
+
+## Adviser round 2 (on the Phase 1 diff) and what was done
+
+| # | Point | Done |
+|---|---|---|
+| 1 must | A refused renewal hid the earlier certificate still in force | "Latest per place" now skips refusals. Test: granted, then refused at the same place → still in force. |
+| 2 must | Lapsed certificates fell off the Overview but stayed in Needs attention; a renewed place still reminded; windows differed (6 months vs 180 days) | Renewals due = latest non-refused per place, within 180 days, **lapsed included**; the tile names how many lapsed. **The dashboard reminder uses the same latest-per-place rule** (a renewed place stops reminding). Tests for both. |
+| 3 must | Open non-compliances and overdue actions left out conditionally certified jobs | Counted on all open work (not closed, referred or refused). Test: conditional certificate with an overdue action. |
+| 4 must | Board tests ran with the Overview hidden | The fake now serves insights by default. 16 board tests repaired: taller desk windows, scroll-into-view on iPad and phone; the board list has a key (`board-list`) to scroll. |
+| 5 | Stale numbers under the wrong chip | Only the answer for the chip still chosen is shown; the old class's numbers clear on a change. |
+| 6 | The panel vanished silently on an error | "The overview could not be loaded" with Retry; the board carries on. Test. |
+| 7 | "Certificate issued" included refusals | Labelled "Decided (certificate or refusal)". |
+| 8 | Place key fragile | Recorded as F4. |
+| 9 | UTC dates | NZ dates (`Pacific/Auckland`) in the SQL; month labels from the database's NZ month. The shape test compares with it. |
+| 10 | Template revisions renumbering sections would merge | **Open.** Sections are grouped by sheet + section number + title today; revisit if a revision renumbers sections. |
+| 11 | Five queries per load on a pool of 4 | **Open, harmless at today's volume.** Merge into one round trip if Neon shows load. |
+| 12 | Renewal colouring 7 months vs a 6-month tile | The first six months are amber. |
+
+**Results:** 24 server suites green (insights 13 steps). 234 Flutter tests green with the Overview on every board test. Analyze: only the existing info. Local preview with sample data in the browser.
+
+**Not verified:** the stale-chip guard has no test (it needs delayed responses); the map (Phase 2) is not built; nothing has touched live.

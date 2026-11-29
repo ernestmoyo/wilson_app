@@ -206,6 +206,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('job-7')), 200, scrollable: find.byType(Scrollable).first);
+    // Clear of the phone's bottom bar, now the Overview sits above the clients.
+    await tester.ensureVisible(find.byKey(const ValueKey('job-7')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('job-7')));
     await tester.pumpAndSettle();
     // The hub: context bar and the Now card name the next step.

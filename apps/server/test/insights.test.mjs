@@ -95,12 +95,14 @@ await step('peer reviewers are refused: the Overview is not theirs', async () =>
 
 await step('shape: totals, stages, renewals (12 months), issued (12 months), fails', async () => {
   base = await insights();
-  for (const k of ['activeJobs', 'waitingOnClient', 'inForce', 'renewalsDue', 'openNonCompliances', 'overdueActions']) {
+  for (const k of ['activeJobs', 'waitingOnClient', 'inForce', 'renewalsDue', 'lapsed', 'openNonCompliances', 'overdueActions']) {
     expect(Number.isInteger(base.totals[k]), `totals.${k} = ${base.totals[k]}`);
   }
+  expect(!('nzMonth' in base.totals), 'the month is not a total');
   expect(Array.isArray(base.stages) && base.renewals.length === 12 && base.issued.length === 12, JSON.stringify(base).slice(0, 300));
-  expect(base.renewals[0].month === month(daysFromNow(0)), `renewals start ${base.renewals[0].month}`);
-  expect(base.issued[11].month === month(daysFromNow(0)), `issued ends ${base.issued[11].month}`);
+  // Months follow New Zealand's calendar, as the database reads it (adviser 9).
+  expect(/^\d{4}-\d{2}$/.test(base.month) && base.renewals[0].month === base.month, `renewals start ${base.renewals[0].month}, NZ month ${base.month}`);
+  expect(base.issued[11].month === base.month, `issued ends ${base.issued[11].month}`);
   expect(base.fails && Number.isInteger(base.fails.inspections) && Array.isArray(base.fails.sections), 'fails');
 });
 
@@ -171,6 +173,49 @@ await step('archived clients drop out of every number', async () => {
   const after = await insights();
   expect(after.totals.inForce === before.totals.inForce - 1, `in force ${before.totals.inForce} → ${after.totals.inForce}`);
   expect(after.fails.inspections === before.fails.inspections - 2, `inspections ${before.fails.inspections} → ${after.fails.inspections}`);
+});
+
+// ── adviser round 2 (29 Nov) ──
+await step('a refused renewal does not hide the certificate still in force at that place (adviser 1)', async () => {
+  const before = await insights();
+  const first = await inspectedJob('Insight Delta', { address: '4 Insight Road' });
+  expect((await issue(first, 'granted', { expiryDate: daysFromNow(400) })).status === 201, 'grant');
+  const again = await inspectedJob('Insight Delta again', { clientId: first.clientId, address: '4 Insight Road', nc: [[GENERAL, 4, 1]] });
+  expect((await issue(again, 'refused')).status === 201, 'refuse');
+  const now = await insights();
+  expect(now.totals.inForce === before.totals.inForce + 1, `in force ${before.totals.inForce} → ${now.totals.inForce}`);
+});
+
+let lapsedJob;
+await step('a lapsed certificate is not in force but is due (renew it), and the reminder agrees (adviser 2)', async () => {
+  const before = await insights();
+  lapsedJob = await inspectedJob('Insight Lapsed', { address: '5 Insight Road' });
+  expect((await issue(lapsedJob, 'granted', { issueDate: daysFromNow(-400), expiryDate: daysFromNow(-10) })).status === 201, 'grant');
+  const now = await insights();
+  expect(now.totals.inForce === before.totals.inForce, `lapsed counted in force: ${now.totals.inForce}`);
+  expect(now.totals.renewalsDue === before.totals.renewalsDue + 1, `renewals ${before.totals.renewalsDue} → ${now.totals.renewalsDue}`);
+  expect(now.totals.lapsed === before.totals.lapsed + 1, `lapsed ${before.totals.lapsed} → ${now.totals.lapsed}`);
+  const d = (await api.get('/api/dashboard').set(as(BRYAN))).body;
+  expect(d.reminders.some((r) => r.kind === 'renewal' && Number(r.jobId) === lapsedJob.jobId), 'no reminder for the lapsed certificate');
+});
+
+await step('once renewed, the old certificate stops reminding (latest per place on the dashboard too)', async () => {
+  const renew = await inspectedJob('Insight Lapsed renewal', { clientId: lapsedJob.clientId, address: '5 Insight Road' });
+  expect((await issue(renew, 'granted', { expiryDate: daysFromNow(3 * 365) })).status === 201, 'renew');
+  const d = (await api.get('/api/dashboard').set(as(BRYAN))).body;
+  expect(!d.reminders.some((r) => r.kind === 'renewal' && Number(r.jobId) === lapsedJob.jobId), 'renewed place still reminded');
+});
+
+await step('a conditional certificate keeps its non-compliances open and its overdue actions counted (adviser 3)', async () => {
+  const before = await insights();
+  const cond = await inspectedJob('Insight Conditional', { address: '6 Insight Road', nc: [[GENERAL, 4, 1]] });
+  const raise = await syncAs(BRYAN, [ev('corrective_action.raise', { inspectionId: cond.inspectionId, templateCode: GENERAL, sectionOrdinal: 4, itemOrdinal: 1,
+    severity: 'major', description: 'Install signage', dueDate: daysFromNow(-3) })]);
+  expect(raise.body.rejected.length === 0, JSON.stringify(raise.body.rejected));
+  expect((await issue(cond, 'conditional', { expiryDate: daysFromNow(300) })).status === 201, 'conditional');
+  const now = await insights();
+  expect(now.totals.openNonCompliances === before.totals.openNonCompliances + 1, `open NC ${before.totals.openNonCompliances} → ${now.totals.openNonCompliances}`);
+  expect(now.totals.overdueActions === before.totals.overdueActions + 1, `overdue ${before.totals.overdueActions} → ${now.totals.overdueActions}`);
 });
 
 await step('the sample seed refuses a real database (B7)', async () => {

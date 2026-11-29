@@ -25,6 +25,16 @@ const _desk = Size(1400, 1000);
 const _phone = Size(390, 844);
 
 void main() {
+  /// The Overview sits above the clients (29 Nov): on an iPad or a phone the
+  /// clients are below the fold, so scroll to them as Bryan would.
+  Future<void> reveal(WidgetTester tester, Finder f) async {
+    // The board's own list (on an iPad the rail scrolls too, and comes first).
+    final board = find.descendant(of: find.byKey(const ValueKey('board-list')), matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(f, 200, scrollable: board);
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
+  }
+
   Future<FakeServer> open(WidgetTester tester, {FakeServer? server, Session session = _bryan, Size size = _ipadLandscape}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -102,6 +112,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-clients')));
       await tester.pumpAndSettle();
       expect(find.byType(PeopleScreen), findsNothing);
+      await reveal(tester, find.byKey(const ValueKey('client-1')));
       expect(find.byKey(const ValueKey('client-1')), findsOneWidget);
     });
 
@@ -114,6 +125,7 @@ void main() {
 
     testWidgets('a job keeps its own back navigation, without the rail', (tester) async {
       await open(tester);
+      await reveal(tester, find.byKey(const ValueKey('job-7')));
       await tester.tap(find.byKey(const ValueKey('job-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('now-card')), findsOneWidget);
@@ -121,6 +133,7 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('app-rail')), findsOneWidget);
+      await reveal(tester, find.byKey(const ValueKey('client-1')));
       expect(find.byKey(const ValueKey('client-1')), findsOneWidget);
     });
 
@@ -303,6 +316,7 @@ void main() {
 
     testWidgets('All jobs fits a phone without overflow', (tester) async {
       await open(tester, server: mixed(), size: _phone);
+      await reveal(tester, find.byKey(const ValueKey('view-jobs')));
       await tester.tap(find.byKey(const ValueKey('view-jobs')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

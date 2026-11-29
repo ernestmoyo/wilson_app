@@ -1416,13 +1416,20 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // The peer reviewer's access is the flagged jobs only: nothing here is theirs.
     if (isPeerReviewer(_req.ctx.role)) return res.json({ reminders: [], activity: [], mailConfigured: mailConfigured() });
     const [renewals, rfi, actions, stalled, activity, noAction, triage, decide] = await Promise.all([
-      db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, c.expiry_date
-                FROM certificate c JOIN job j ON j.id = c.job_id
-                JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
-                WHERE c.expiry_date IS NOT NULL AND c.expiry_date <= now() + interval '180 days'
-                  -- A refusal is a notice, not a certificate (r 6.23(2)): nothing to renew.
-                  AND c.decision <> 'refused'
-                ORDER BY c.expiry_date`),
+      // One reminder per place, for the certificate it holds now: the latest
+      // that is not a refusal (r 6.23(2)). A place renewed under a new job
+      // stops reminding; the Overview counts the same way (adviser 29 Nov, 2).
+      db.query(`SELECT * FROM (
+                  SELECT DISTINCT ON (j.client_id, lower(trim(COALESCE(s.address, ''))), lower(trim(COALESCE(l.name, ''))))
+                         j.id AS job_id, cl.legal_name AS client, l.name AS location, c.expiry_date
+                  FROM certificate c JOIN job j ON j.id = c.job_id
+                  JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL
+                  LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
+                  WHERE c.decision <> 'refused'
+                  ORDER BY j.client_id, lower(trim(COALESCE(s.address, ''))), lower(trim(COALESCE(l.name, ''))), c.issue_date DESC, c.id DESC
+                ) latest
+                WHERE expiry_date IS NOT NULL AND expiry_date <= (now() AT TIME ZONE 'Pacific/Auckland')::date + 180
+                ORDER BY expiry_date`),
       db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, t.occurred_at AS since
                 FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
                 JOIN LATERAL (SELECT max(occurred_at) AS occurred_at FROM job_stage_transition WHERE job_id = j.id) t ON true
@@ -1515,35 +1522,48 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL
       LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
       WHERE ($1::text IS NULL OR j.class_key = $1)`;
-    // Active = not yet decided: a job with a certificate is counted in force, not here.
-    const ACTIVE = `b.stage NOT IN ('certificate_issued', 'monitoring', 'closed', 'referred')`;
+    // Today in New Zealand (the server runs in UTC: 13 hours behind).
+    const TODAY = `(now() AT TIME ZONE 'Pacific/Auckland')::date`;
+    // Undecided: a job with a certificate is counted in force, not here.
+    const UNDECIDED = `b.stage NOT IN ('certificate_issued', 'monitoring', 'closed', 'referred')`;
+    // Open work: anything not closed, referred or refused. A conditional
+    // certificate keeps its non-compliances open (adviser 29 Nov, 3).
+    const OPEN = `b.stage NOT IN ('closed', 'referred')
+                  AND NOT EXISTS (SELECT 1 FROM certificate rc WHERE rc.job_id = b.id AND rc.decision = 'refused')`;
+    // The certificate a place holds: its latest that is not a refusal. A
+    // refused renewal leaves the earlier certificate standing (adviser 1).
     const latest = `
       SELECT DISTINCT ON (b.place) c.decision, c.expiry_date
       FROM certificate c JOIN b ON b.id = c.job_id
+      WHERE c.decision <> 'refused'
       ORDER BY b.place, c.issue_date DESC, c.id DESC`;
     const [totals, stages, renewals, issued, fails] = await Promise.all([
       db.query(`WITH b AS (${jobs}), lc AS (${latest}), inforce AS (
-                  SELECT * FROM lc WHERE decision <> 'refused' AND (expiry_date IS NULL OR expiry_date >= current_date))
-                SELECT (SELECT count(*) FROM b WHERE ${ACTIVE})::int AS "activeJobs",
+                  SELECT * FROM lc WHERE expiry_date IS NULL OR expiry_date >= ${TODAY})
+                SELECT (SELECT count(*) FROM b WHERE ${UNDECIDED})::int AS "activeJobs",
                        (SELECT count(*) FROM b WHERE b.stage IN ('rfi', 'gap_closure'))::int AS "waitingOnClient",
                        (SELECT count(*) FROM inforce)::int AS "inForce",
-                       (SELECT count(*) FROM inforce WHERE expiry_date <= current_date + interval '6 months')::int AS "renewalsDue",
+                       -- The same window as the dashboard reminder (180 days),
+                       -- lapsed and not renewed included (adviser 2).
+                       (SELECT count(*) FROM lc WHERE expiry_date <= ${TODAY} + 180)::int AS "renewalsDue",
+                       (SELECT count(*) FROM lc WHERE expiry_date < ${TODAY})::int AS "lapsed",
                        (SELECT count(*) FROM finding f JOIN inspection i ON i.id = f.inspection_id JOIN b ON b.id = i.job_id
-                         WHERE f.status = 'non_compliant' AND ${ACTIVE}
+                         WHERE f.status = 'non_compliant' AND ${OPEN}
                            AND NOT EXISTS (SELECT 1 FROM corrective_action ca WHERE ca.finding_id = f.id AND ca.status = 'verified'))::int AS "openNonCompliances",
                        (SELECT count(*) FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
                          JOIN inspection i ON i.id = f.inspection_id JOIN b ON b.id = i.job_id
-                         WHERE ca.status <> 'verified' AND ca.due_date < current_date AND ${ACTIVE})::int AS "overdueActions"`, [cls]),
+                         WHERE ca.status <> 'verified' AND ca.due_date < ${TODAY} AND ${OPEN})::int AS "overdueActions",
+                       to_char(${TODAY}, 'YYYY-MM') AS "nzMonth"`, [cls]),
       db.query(`WITH b AS (${jobs}) SELECT stage::text AS stage, count(*)::int AS n FROM b GROUP BY stage ORDER BY stage`, [cls]),
       db.query(`WITH b AS (${jobs}), lc AS (${latest})
                 SELECT to_char(expiry_date, 'YYYY-MM') AS month, count(*)::int AS n FROM lc
-                WHERE decision <> 'refused' AND expiry_date >= current_date
-                  AND expiry_date < date_trunc('month', current_date) + interval '12 months'
+                WHERE expiry_date >= ${TODAY}
+                  AND expiry_date < date_trunc('month', ${TODAY}) + interval '12 months'
                 GROUP BY 1`, [cls]),
       db.query(`WITH b AS (${jobs})
                 SELECT to_char(c.issue_date, 'YYYY-MM') AS month, c.decision::text AS decision, count(*)::int AS n
                 FROM certificate c JOIN b ON b.id = c.job_id
-                WHERE c.issue_date >= date_trunc('month', current_date) - interval '11 months'
+                WHERE c.issue_date >= date_trunc('month', ${TODAY}) - interval '11 months'
                 GROUP BY 1, 2`, [cls]),
       // Inspections with at least one non-compliance in a section, out of the
       // inspections that assessed that section (pending and N/A left out). A
@@ -1561,15 +1581,20 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                        (SELECT count(DISTINCT inspection_id) FROM f)::int AS inspections
                 FROM f GROUP BY code, ordinal`, [cls]),
     ]);
-    const ym = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const now = new Date();
-    const months = (from, n) => Array.from({ length: n }, (_, k) => ym(new Date(now.getFullYear(), now.getMonth() + from + k, 1)));
+    // Month labels from New Zealand's month, as the database reads it.
+    const { nzMonth, ...tot } = totals.rows[0];
+    const [ny, nm] = nzMonth.split('-').map(Number);
+    const months = (from, n) => Array.from({ length: n }, (_, k) => {
+      const d = new Date(Date.UTC(ny, nm - 1 + from + k, 1));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    });
     const rn = new Map(renewals.rows.map((r) => [r.month, r.n]));
     const isd = issued.rows;
     const count = (m, d) => isd.find((r) => r.month === m && r.decision === d)?.n ?? 0;
     res.json({
       classKey: cls,
-      totals: totals.rows[0],
+      month: nzMonth,
+      totals: tot,
       stages: stages.rows,
       renewals: months(0, 12).map((m) => ({ month: m, n: rn.get(m) ?? 0 })),
       issued: months(-11, 12).map((m) => ({ month: m, granted: count(m, 'granted'), conditional: count(m, 'conditional'), refused: count(m, 'refused') })),

@@ -18,7 +18,7 @@ SessionStore signedIn({String role = 'certifier'}) => MemorySessionStore()
 /// one row per client with its open jobs under it, nothing empty shouting at
 /// him, and clients that are not real work archived off the list.
 void main() {
-  Future<FakeServer> open(WidgetTester tester, {FakeServer? server, String role = 'certifier', Size size = const Size(1400, 1000)}) async {
+  Future<FakeServer> open(WidgetTester tester, {FakeServer? server, String role = 'certifier', Size size = const Size(1400, 2800)}) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -221,7 +221,7 @@ void main() {
   });
 
   testWidgets('on a wide screen the list keeps a readable width', (tester) async {
-    await open(tester, size: const Size(1800, 1000));
+    await open(tester, size: const Size(1800, 2800));
     expect(tester.getSize(find.byKey(const ValueKey('client-1'))).width, lessThanOrEqualTo(960));
   });
 

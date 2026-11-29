@@ -116,13 +116,28 @@ void main() {
     expect(s.insightsQueries, isEmpty);
   });
 
-  testWidgets('if the numbers cannot be had, the Overview steps aside and the clients still show', (t) async {
+  testWidgets('if the numbers cannot be had, the Overview says so with Retry, and the clients still show', (t) async {
     final s = FakeServer()
       ..stage = 'site_inspection'
       ..insightsStatus = 500;
     await open(t, server: s);
-    expect(find.byKey(const ValueKey('overview')), findsNothing);
+    expect(find.byKey(const ValueKey('overview-error')), findsOneWidget);
+    expect(find.byKey(const ValueKey('kpi-active')), findsNothing);
     expect(find.byKey(const ValueKey('client-1')), findsOneWidget);
+    s.insightsStatus = 200;
+    await t.tap(find.byKey(const ValueKey('overview-retry')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('kpi-active')), findsOneWidget);
+  });
+
+  testWidgets('a lapsed certificate is named on the renewals tile', (t) async {
+    final s = FakeServer()..stage = 'site_inspection';
+    s.insights = {
+      ...s.insights,
+      'totals': {...(s.insights['totals'] as Map<String, dynamic>), 'renewalsDue': 3, 'lapsed': 1},
+    };
+    await open(t, server: s);
+    expect(find.descendant(of: find.byKey(const ValueKey('kpi-renewals')), matching: find.text('1 already lapsed, not renewed')), findsOneWidget);
   });
 
   testWidgets('phone width: the figures and charts stack without overflow', (t) async {
