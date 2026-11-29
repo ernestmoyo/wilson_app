@@ -45,13 +45,13 @@ void main() {
 
   DateTime sent(Map<String, dynamic> b, String k) => DateTime.parse(b[k] as String);
 
-  testWidgets('class 6/8: the expiry defaults to 36 months after issue', (t) async {
+  testWidgets('class 6/8: 12 months by default (Bryan, 29 Nov), 36 the most allowed', (t) async {
     server.classKey = 'class_6_8';
     await pump(t);
     await openIssue(t);
-    expect(find.text('Classes 6 and 8: up to 36 months.'), findsOneWidget);
+    expect(find.text('12 months by default. Classes 6 and 8 allow up to 36 months.'), findsOneWidget);
     final b = await confirm(t);
-    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 36));
+    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 12));
   });
 
   testWidgets('class 2/3.1: the expiry defaults to 12 months, with the LPG and extension cases named', (t) async {
@@ -63,13 +63,13 @@ void main() {
     expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 12));
   });
 
-  testWidgets('handler: 1 year, and the app says it does not set the period', (t) async {
+  testWidgets('handler: a certified handler certificate is valid for 5 years (Bryan, 29 Nov)', (t) async {
     server.classKey = 'handler_6';
     await pump(t);
     await openIssue(t);
-    expect(find.textContaining('The app does not set this period'), findsOneWidget);
+    expect(find.textContaining('valid for 5 years'), findsOneWidget);
     final b = await confirm(t);
-    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 12));
+    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 60));
   });
 
   testWidgets('a refusal has no expiry: no button, none sent (r 6.23(2))', (t) async {
@@ -97,7 +97,7 @@ void main() {
     await t.pumpAndSettle();
     final b = await confirm(t);
     expect(sent(b, 'issueDate').day, int.parse(day));
-    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 36));
+    expect(sent(b, 'expiryDate'), addMonths(sent(b, 'issueDate'), 12));
   });
 
   testWidgets('a stored refusal shows no In force or Expiry on the job screen', (t) async {

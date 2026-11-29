@@ -109,3 +109,11 @@ graph LR
 **Re-run:** 23 server suites green; 222 Flutter tests green; analyze shows only the existing info.
 
 **To deploy (after Q2 and the owner's word):** `flutter build web` into `apps/server/public`, commit the bundle, then `npx vercel deploy --prod`.
+
+## Bryan's answers (WhatsApp, 29 Nov 2026, 1:16 pm)
+
+1. "Let us have a default expiry date of 12 months on all." → Classes 6 and 8 now default to **12 months** (was 36); up to 36 months stays allowed without a warning, longer is flagged.
+2. "CHCs have a validity of 5yrs." → Certified handler certificates default to **60 months**; longer is flagged.
+3. "The app should stop certification if quantities exceed authorisation limits." → A blocking check; planned in its own change graph (`docs/20261129-quantity-limits/`) before it is built.
+
+Tests: `certificate_expiry_test.dart`, `expiry_dialog_test.dart` changed first (red), then the rule (green).

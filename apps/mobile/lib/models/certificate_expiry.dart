@@ -28,8 +28,10 @@ class ExpiryRule {
 
   static ExpiryRule forJob({required String? classKey, required String kind}) {
     switch (classKey) {
+      // Bryan, 29 Nov 2026: "a default expiry date of 12 months on all".
+      // Classes 6 and 8 still allow up to 36 months if he chooses it.
       case 'class_6_8':
-        return const ExpiryRule._(36, 36, 'Classes 6 and 8: up to 36 months.');
+        return const ExpiryRule._(12, 36, '12 months by default. Classes 6 and 8 allow up to 36 months.');
       // LPG is class 2.1.1: the under-300 kg case is named on class 2 jobs only.
       case 'class_2_3':
         return const ExpiryRule._(12, 12,
@@ -39,7 +41,9 @@ class ExpiryRule {
         return const ExpiryRule._(12, 12, 'Classes 2 to 5: up to 12 months, or longer with a WorkSafe extension.');
     }
     return switch (kind) {
-      'handler' || 'cylinder' => const ExpiryRule._(12, null, 'The app does not set this period: confirm the expiry before issuing.'),
+      // Bryan, 29 Nov 2026: "CHCs have a validity of 5yrs".
+      'handler' => const ExpiryRule._(60, 60, 'A certified handler certificate is valid for 5 years.'),
+      'cylinder' => const ExpiryRule._(12, null, 'The app does not set this period: confirm the expiry before issuing.'),
       // The container hint (SWI-18) is shown by the dialog itself.
       _ => const ExpiryRule._(12, null, ''),
     };
@@ -51,6 +55,7 @@ class ExpiryRule {
   String? overMax(DateTime issued, DateTime expiry) {
     final max = maxMonths;
     if (max == null || !expiry.isAfter(addMonths(issued, max))) return null;
+    if (max == 60) return 'Longer than 5 years, the validity of a certified handler certificate. Check the date.';
     if (max == 36) return 'Longer than 36 months, the most allowed for classes 6 and 8. Check the date.';
     return hint.contains('LPG')
         ? 'Longer than 12 months. Only right if the site holds under 300 kg LPG (up to 36 months) or WorkSafe has granted an extension.'

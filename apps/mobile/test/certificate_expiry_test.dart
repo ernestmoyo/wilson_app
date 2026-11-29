@@ -8,11 +8,12 @@ import 'package:assure_field/models/job.dart';
 void main() {
   final issued = DateTime(2026, 11, 29);
 
-  test('classes 6 and 8: 36 months', () {
+  test('classes 6 and 8: 12 months by default (Bryan, 29 Nov), up to 36 allowed', () {
     final r = ExpiryRule.forJob(classKey: 'class_6_8', kind: 'location');
-    expect(r.months, 36);
+    expect(r.months, 12);
     expect(r.maxMonths, 36);
-    expect(r.defaultFor(issued), DateTime(2029, 11, 29));
+    expect(r.defaultFor(issued), DateTime(2027, 11, 29));
+    expect(r.overMax(issued, DateTime(2029, 11, 29)), isNull, reason: '36 months is allowed');
   });
 
   test('LPG (class 2.1.1) is named on class 2 jobs only (adviser round 2)', () {
@@ -35,8 +36,16 @@ void main() {
     }
   });
 
-  test('handler, cylinder and container keep 1 year, with no regulation maximum checked', () {
-    for (final (k, kind) in [('handler_6', 'handler'), ('cylinder_fern', 'cylinder'), ('scs_process_containers', 'container')]) {
+  test('certified handler: 5 years (Bryan, 29 Nov); longer is flagged', () {
+    final r = ExpiryRule.forJob(classKey: 'handler_6', kind: 'handler');
+    expect(r.months, 60);
+    expect(r.maxMonths, 60);
+    expect(r.defaultFor(issued), DateTime(2031, 11, 29));
+    expect(r.overMax(issued, DateTime(2032, 1, 1)), contains('5 years'));
+  });
+
+  test('cylinder and container keep 1 year, with no regulation maximum checked', () {
+    for (final (k, kind) in [('cylinder_fern', 'cylinder'), ('scs_process_containers', 'container')]) {
       final r = ExpiryRule.forJob(classKey: k, kind: kind);
       expect(r.months, 12, reason: k);
       expect(r.maxMonths, isNull, reason: k);
