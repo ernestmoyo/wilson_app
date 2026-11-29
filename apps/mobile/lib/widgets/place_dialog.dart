@@ -9,17 +9,20 @@ import '../theme.dart';
 
 /// The map's tiles, in one place (adviser round 3, 12). OpenStreetMap's
 /// public tile server refuses this app (seen in the browser, 29 Nov: "Access
-/// blocked", 403), so the background comes from a provider the owner sets up
-/// at build time: `--dart-define=MAP_TILE_URL=https://…/{z}/{x}/{y}…` and
-/// `MAP_ATTRIBUTION`. Without one, pins sit on a plain background and the
-/// map says so. Null in tests (no network).
+/// blocked", 403), so the background is LINZ Basemaps' topographic map (NZ
+/// government, CC BY 4.0). LINZ asks apps to use a free Developer API key:
+/// build with `--dart-define=LINZ_API_KEY=…` once it is issued. Another
+/// provider can replace it with `MAP_TILE_URL` and `MAP_ATTRIBUTION`.
+/// Null in tests (no network).
 class MapTiles {
-  static const url = String.fromEnvironment('MAP_TILE_URL');
-  static Widget? Function() layer = () => url.isEmpty
-      ? null
-      : TileLayer(urlTemplate: url, userAgentPackageName: 'nz.co.assuresafety.field');
+  static const _key = String.fromEnvironment('LINZ_API_KEY');
+  static const _custom = String.fromEnvironment('MAP_TILE_URL');
+  static const url = _custom != ''
+      ? _custom
+      : 'https://basemaps.linz.govt.nz/v1/tiles/topo-raster/WebMercatorQuad/{z}/{x}/{y}.webp${_key == '' ? '' : '?api=$_key'}';
+  static Widget? Function() layer = () => TileLayer(urlTemplate: url, userAgentPackageName: 'nz.co.assuresafety.field', maxNativeZoom: 18);
 
-  static const attribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© OpenStreetMap contributors');
+  static const attribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© CC BY 4.0 LINZ');
   static final nzCentre = const LatLng(-41.0, 173.5);
 }
 
@@ -35,7 +38,7 @@ class MapAttribution extends StatelessWidget {
           margin: const EdgeInsets.all(4),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           color: const Color(0xCCFFFFFF),
-          child: Text(MapTiles.url.isEmpty ? 'Map background not set up yet' : MapTiles.attribution,
+          child: Text(MapTiles.attribution,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Neutral.body)),
         ),
       );
