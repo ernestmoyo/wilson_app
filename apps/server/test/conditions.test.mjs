@@ -162,5 +162,25 @@ await step('with no conditions typed, the requirements not met become the condit
   expect(mv.body.applied.length === 1, JSON.stringify(mv.body.rejected));
 });
 
+await step('a refusal is not a certificate: no renewal reminder, even with an expiry date stored (29 Nov F1, r 6.23(2))', async () => {
+  // Older app builds sent an expiry on a refusal; such rows exist. The read
+  // filters them out; no stored row is changed.
+  const ref = await jobWithOneOpenFinding('Refused Renewal');
+  const r = await issue(ref.jobId, ref.inspectionId, { decision: 'refused', issueDate: daysFromNow(0), expiryDate: daysFromNow(30) });
+  expect(r.status === 201, `${r.status} ${r.text}`);
+  const stored = await db.query(`SELECT expiry_date FROM certificate WHERE job_id = $1`, [ref.jobId]);
+  expect(stored.rows[0].expiry_date === null, `a refusal stored expiry ${stored.rows[0].expiry_date}`);
+  // A row an older build stored with a date is still not reminded.
+  await db.query(`UPDATE certificate SET expiry_date = $2 WHERE job_id = $1`, [ref.jobId, daysFromNow(30)]);
+  const granted = await jobWithOneOpenFinding('Granted Renewal');
+  const g = await issue(granted.jobId, granted.inspectionId, { decision: 'conditional', issueDate: daysFromNow(0),
+    conditionsDue: daysFromNow(10), conditions: ['Install signage'], expiryDate: daysFromNow(30) });
+  expect(g.status === 201, `${g.status} ${g.text}`);
+  const d = (await api.get('/api/dashboard').set(as(BRYAN))).body;
+  const renewal = (id) => d.reminders.some((x) => x.kind === 'renewal' && Number(x.jobId) === id);
+  expect(!renewal(ref.jobId), 'a refused job is reminded for renewal');
+  expect(renewal(granted.jobId), 'a real certificate expiring in 30 days is not reminded');
+});
+
 console.log(`\n${pass} passed, ${problems.length} failed`);
 if (problems.length) process.exit(1);

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../bootstrap.dart' show CurrentUser, templatesForJob;
 import '../generated/checksheets.g.dart' show kSheetSetsByKey;
+import '../models/certificate_expiry.dart';
 import '../models/job.dart';
 import '../sync/api_client.dart';
 import '../sync/outbox.dart' show SyncEvent;
@@ -1417,8 +1418,12 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
           KeyValueRow('Certificate number', c.certificateNumber ?? ''),
           if (c.registerNumber != null) KeyValueRow('Register number', c.registerNumber!),
           KeyValueRow('Issue date', _d(c.issueDate)),
-          KeyValueRow('In force', _d(c.inForceDate)),
-          KeyValueRow('Expiry', _d(c.expiryDate)),
+          // A refusal is a notice, not a certificate (r 6.23(2)): no validity
+          // dates, even where an older build stored one (29 Nov, F1).
+          if (c.decision != 'refused') ...[
+            KeyValueRow('In force', _d(c.inForceDate)),
+            KeyValueRow('Expiry', _d(c.expiryDate)),
+          ],
           if (c.conditions.isNotEmpty) KeyValueRow('Conditions', c.conditions.join('; ')),
           if (c.conditionsDue != null) KeyValueRow('Conditions to be met by', _d(c.conditionsDue)),
           if (c.requirementsNotMet.isNotEmpty) KeyValueRow('Requirements not met', c.requirementsNotMet.join('; ')),
@@ -1448,10 +1453,15 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             ? 'conditional'
             : 'refused';
     var issueDate = DateTime(today.year, today.month, today.day);
-    var expiry = DateTime(today.year + 1, today.month, today.day);
+    // The period follows the set (docs/20261129-expiry, B1); the expiry
+    // follows the issue date until the certifier picks one (B3).
+    final rule = ExpiryRule.forJob(classKey: j.classKey, kind: j.kind);
+    var expiry = rule.defaultFor(issueDate);
+    var expiryPicked = false;
     // Reg 6.24(2): the conditions are met within 3 months of issue. Offered at
-    // the latest date allowed; Bryan can bring it forward.
-    DateTime latestDue(DateTime issued) => DateTime(issued.year, issued.month + 3, issued.day);
+    // the latest date allowed; Bryan can bring it forward. Clamped to the
+    // month's end, never past it.
+    DateTime latestDue(DateTime issued) => addMonths(issued, 3);
     var conditionsDue = latestDue(issueDate);
     // Every certificate is in the holder's name, so it carries the holder's
     // number whoever issues it (Q6, 20 Oct 2026).
@@ -1529,6 +1539,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                       if (d != null) {
                         setD(() {
                           issueDate = d;
+                          if (!expiryPicked) expiry = rule.defaultFor(d);
                           if (conditionsDue.isAfter(latestDue(d)) || conditionsDue.isBefore(d)) conditionsDue = latestDue(d);
                         });
                       }
@@ -1536,15 +1547,21 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                     icon: const Icon(Icons.event_outlined, size: 18),
                     label: Text('Issued ${_d(issueDate)}'),
                   ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('expiry-date'),
-                    onPressed: () async {
-                      final d = await pick(ctx, expiry, 'Expiry date');
-                      if (d != null) setD(() => expiry = d);
-                    },
-                    icon: const Icon(Icons.event_busy_outlined, size: 18),
-                    label: Text('Expires ${_d(expiry)}'),
-                  ),
+                  if (decision != 'refused')
+                    OutlinedButton.icon(
+                      key: const ValueKey('expiry-date'),
+                      onPressed: () async {
+                        final d = await pick(ctx, expiry, 'Expiry date');
+                        if (d != null) {
+                          setD(() {
+                            expiry = d;
+                            expiryPicked = true;
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.event_busy_outlined, size: 18),
+                      label: Text('Expires ${_d(expiry)}'),
+                    ),
                   if (decision == 'conditional')
                     OutlinedButton.icon(
                       key: const ValueKey('conditions-due'),
@@ -1562,6 +1579,26 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                       label: Text('Conditions met by ${_d(conditionsDue)}'),
                     ),
                 ]),
+                if (decision != 'refused' && rule.hint.isNotEmpty)
+                  Padding(
+                    key: const ValueKey('expiry-hint'),
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: Text(rule.hint, style: Theme.of(ctx).textTheme.bodySmall),
+                  ),
+                if (decision != 'refused' && rule.overMax(issueDate, expiry) != null)
+                  Padding(
+                    key: const ValueKey('expiry-over-max'),
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: Text(rule.overMax(issueDate, expiry)!,
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(ctx).colorScheme.error)),
+                  ),
+                if (decision != 'refused' && !expiry.isAfter(issueDate))
+                  Padding(
+                    key: const ValueKey('expiry-before-issue'),
+                    padding: const EdgeInsets.only(top: Space.sm),
+                    child: Text('The expiry must be after the issue date.',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(color: Theme.of(ctx).colorScheme.error)),
+                  ),
                 // A process container's validity depends on its type, size and
                 // monitoring (SWI-18 Schedule Part 2; r1 item C-03): the
                 // certifier sets the expiry; the rule is shown, not computed.
@@ -1593,7 +1630,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             FilledButton(
                 key: const ValueKey('issue-confirm'),
-                onPressed: () => Navigator.pop(ctx, true),
+                onPressed: decision != 'refused' && !expiry.isAfter(issueDate) ? null : () => Navigator.pop(ctx, true),
                 child: const Text('Issue')),
           ],
         ),
@@ -1613,7 +1650,7 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
         'issuedTo': issuedTo.text.trim(),
         'appliesTo': appliesTo.text.trim(),
         'issueDate': _iso(issueDate),
-        'expiryDate': _iso(expiry),
+        if (decision != 'refused') 'expiryDate': _iso(expiry),
         if (decision == 'conditional') 'conditions': list,
         if (decision == 'conditional') 'conditionsDue': _iso(conditionsDue),
         if (decision == 'refused') 'requirementsNotMet': list,

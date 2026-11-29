@@ -88,3 +88,8 @@ The adviser (Fable) reviewed the first draft on 25 Nov. It confirmed every file:
 10. **The digest disagrees with the sheets** on the 60079 edition, the handler clauses and 3.1A/B tracking. Noted. The sheets win.
 
 **Not verified:** the repo holds no text of the Regulations. Periods and thresholds rest on REGULATORY_ALIGNMENT.md (23 Sep 2026).
+
+## Answers (29 Nov 2026, relayed by the owner)
+
+- **Q1: yes.** The guide is Bryan's course, and he holds the rights to it. B2 is lifted: guide content may be used, in our own words, with no copying of its dated tables (see the training site, `wilson_training`). U7/U8 are now open to plan, in that repo first.
+- **Q2 and Q3: not yet answered.** Phase 1 (expiry by kind) is built behind Q2. The build is in `docs/20261129-expiry/CHANGE_GRAPH.md`, and the deploy waits on Q2 plus the owner's word. Phase 2 (quantities) waits on Q3.

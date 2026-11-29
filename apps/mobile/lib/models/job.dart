@@ -116,9 +116,12 @@ class ProcessStage {
           ? 'Answer the register of interests, then run the issuance check'
           : 'Run the issuance check and issue the certificate',
       'certificate_issued' => 'Send the certificate to the client, then start monitoring',
-      'monitoring' => certificateDecision == 'conditional'
-          ? 'Conditional certificate: follow up the conditions'
-          : 'Renewal reminder 3 to 6 months before expiry',
+      'monitoring' => switch (certificateDecision) {
+          'conditional' => 'Conditional certificate: follow up the conditions',
+          // A refusal is a notice, not a certificate (r 6.23(2)): nothing expires.
+          'refused' => 'Refused: no certificate to renew. Close the job once the notice is with the applicant and WorkSafe',
+          _ => 'Renewal reminder 3 to 6 months before expiry',
+        },
       'closed' => 'Closed',
       'referred' => 'Referred to another provider',
       _ => '',

@@ -1107,7 +1107,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
          RETURNING id, worksafe_register_due`,
         [id, b.inspectionId ?? null, b.decision, b.registerNumber ?? null, b.certificateNumber ?? null,
          holder, b.issuedTo, b.appliesTo, b.issueDate,
-         b.inForceDate ?? b.issueDate, b.expiryDate ?? null, b.details ?? null,
+         // A refusal has no validity period (r 6.23(2)); an older cached app
+         // build still sends one (29 Nov, F1).
+         b.inForceDate ?? b.issueDate, b.decision === 'refused' ? null : (b.expiryDate ?? null), b.details ?? null,
          notMet, b.conditions ?? [], b.signedAt ?? new Date().toISOString(),
          b.decision === 'conditional' ? b.conditionsDue : null, issuer]);
       // Q7: each condition is tracked until a certifier verifies it; the job
@@ -1418,6 +1420,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 FROM certificate c JOIN job j ON j.id = c.job_id
                 JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
                 WHERE c.expiry_date IS NOT NULL AND c.expiry_date <= now() + interval '180 days'
+                  -- A refusal is a notice, not a certificate (r 6.23(2)): nothing to renew.
+                  AND c.decision <> 'refused'
                 ORDER BY c.expiry_date`),
       db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, t.occurred_at AS since
                 FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
