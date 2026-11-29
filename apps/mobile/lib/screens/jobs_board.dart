@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/brand_bar.dart';
 import '../widgets/job_context_bar.dart';
+import '../widgets/overview_panel.dart';
 import '../widgets/ui.dart';
 
 // Sign-out's guard moved to the shell with the Sign out button; kept
@@ -128,9 +129,15 @@ class _JobsBoardState extends State<JobsBoard> {
     super.dispose();
   }
 
+  /// Bumped on every reload so the Overview refreshes with the board.
+  int _refresh = 0;
+
   Future<void> _reload() async {
     if (!mounted) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _refresh++;
+    });
     try {
       final rows = (await widget.api.getJson('/api/jobs') as List).cast<Map<String, dynamic>>();
       final archived = _showArchived
@@ -682,6 +689,11 @@ class _JobsBoardState extends State<JobsBoard> {
                     action: TextButton(onPressed: _reload, child: const Text('Retry')),
                   ),
                 if (!_showArchived && dash != null && dash.reminders.isNotEmpty) _attention(dash),
+                // The Overview above the clients (docs/20261129-landing, Q2),
+                // after what needs doing today. Not a peer reviewer's: the
+                // numbers are not theirs (B8).
+                if (!widget.session.isPeerReviewer && !_showArchived)
+                  OverviewPanel(api: widget.api, refresh: _refresh),
                 _listHeader(
                   _showArchived
                       ? archived.length

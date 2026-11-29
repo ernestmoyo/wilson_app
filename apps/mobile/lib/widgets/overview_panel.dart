@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+
+import '../models/dashboard.dart';
+import '../models/insights.dart';
+import '../sync/api_client.dart';
+import '../theme.dart';
+
+/// The Overview above the clients (docs/20261129-landing, Q2): four key
+/// figures, the pipeline, where sites fail, renewals ahead and certificates
+/// issued, all following one class filter. Charts are drawn here (B4); a
+/// chart with too little behind it becomes a sentence (B5, B9). When the
+/// numbers cannot be had, the panel steps aside and the board carries on.
+class OverviewPanel extends StatefulWidget {
+  final ApiClient api;
+
+  /// Bumped by the board on every reload, so the figures follow it.
+  final int refresh;
+  const OverviewPanel({super.key, required this.api, this.refresh = 0});
+
+  @override
+  State<OverviewPanel> createState() => _OverviewPanelState();
+}
+
+class _OverviewPanelState extends State<OverviewPanel> {
+  Insights? _data;
+  List<SheetSet> _sets = const [];
+  String? _class;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    widget.api.sheetSets().then((s) {
+      if (mounted) setState(() => _sets = s);
+    }, onError: (_) {});
+  }
+
+  @override
+  void didUpdateWidget(OverviewPanel old) {
+    super.didUpdateWidget(old);
+    if (old.refresh != widget.refresh) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final q = _class == null ? '' : '?class=${Uri.encodeQueryComponent(_class!)}';
+      final j = await widget.api.getJson('/api/insights$q') as Map<String, dynamic>;
+      if (mounted) {
+        setState(() {
+          _data = Insights.fromJson(j);
+          _failed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  void _pick(String? key) {
+    if (key == _class) return;
+    setState(() => _class = key);
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _data;
+    if (_failed || d == null) return const SizedBox.shrink();
+    final t = Theme.of(context).textTheme;
+    return Column(
+      key: const ValueKey('overview'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: Space.lg, bottom: Space.sm),
+          child: Wrap(
+            spacing: Space.md,
+            runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text('Overview', style: t.titleLarge),
+              _classChips(),
+            ],
+          ),
+        ),
+        LayoutBuilder(builder: (context, box) {
+          final w = box.maxWidth;
+          final cols = w >= 720 ? 4 : 2;
+          final tileW = (w - Space.md * (cols - 1)) / cols;
+          final tot = d.totals;
+          final tiles = [
+            // "In progress", not "active": the greeting's "active jobs" counts
+            // all open work, issued and monitored jobs included.
+            _Kpi('kpi-active', 'Jobs in progress', tot.activeJobs, 'Not yet decided · ${tot.waitingOnClient} waiting on the client'),
+            _Kpi('kpi-in-force', 'Certificates in force', tot.inForce, 'Latest per location, not expired'),
+            _Kpi('kpi-renewals', 'Renewals due in 6 months', tot.renewalsDue, 'Start 3 to 6 months before expiry',
+                tone: tot.renewalsDue > 0 ? Tone.warn : null),
+            _Kpi('kpi-open-nc', 'Open non-compliances', tot.openNonCompliances,
+                '${tot.overdueActions} corrective action${tot.overdueActions == 1 ? '' : 's'} overdue',
+                tone: tot.overdueActions > 0 ? Tone.bad : null),
+          ];
+          return Wrap(
+            spacing: Space.md,
+            runSpacing: Space.md,
+            children: [for (final k in tiles) SizedBox(width: tileW, child: _kpiTile(k))],
+          );
+        }),
+        const SizedBox(height: Space.md),
+        LayoutBuilder(builder: (context, box) {
+          final two = box.maxWidth >= 720;
+          final w = two ? (box.maxWidth - Space.md) / 2 : box.maxWidth;
+          return Wrap(spacing: Space.md, runSpacing: Space.md, children: [
+            SizedBox(width: w, child: _card('pipeline', 'Pipeline', 'Jobs at each stage now', _pipeline(d))),
+            SizedBox(width: w, child: _card('fails', 'Where sites fail', _failsSubtitle(d), _fails(d))),
+            SizedBox(width: w, child: _card('renewals', 'Renewals ahead', _renewalsLine(d), _renewals(d))),
+            SizedBox(width: w, child: _card('issued', 'Certificates issued', _issuedLine(d), _issued(d))),
+          ]);
+        }),
+      ],
+    );
+  }
+
+  Widget _classChips() {
+    // A short name that two sets share (the two cylinder sets) falls back to
+    // each set's full name, so no two chips read the same.
+    final shorts = [for (final s in _sets) _short(s)];
+    final chips = <(String?, String)>[
+      (null, 'All classes'),
+      for (final (i, s) in _sets.indexed) (s.key, shorts.where((x) => x == shorts[i]).length > 1 ? s.name : shorts[i]),
+    ];
+    return Wrap(spacing: Space.xs, runSpacing: Space.xs, children: [
+      for (final (key, label) in chips)
+        ChoiceChip(
+          key: ValueKey('overview-class-${key ?? 'all'}'),
+          label: Text(label),
+          selected: _class == key,
+          onSelected: (_) => _pick(key),
+        ),
+    ]);
+  }
+
+  /// "Location: classes 6 or 8" → "Classes 6 or 8"; others keep their name
+  /// before any colon detail.
+  static String _short(SheetSet s) {
+    final n = s.name;
+    if (n.startsWith('Location: ')) {
+      final rest = n.substring('Location: '.length);
+      return rest[0].toUpperCase() + rest.substring(1);
+    }
+    return n.split(':').first;
+  }
+
+  Widget _kpiTile(_Kpi k) {
+    final t = Theme.of(context).textTheme;
+    final tone = k.tone;
+    return Container(
+      key: ValueKey(k.key),
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: Neutral.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(k.label, style: t.bodySmall),
+        const SizedBox(height: Space.xs),
+        Text('${k.value}', style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w600, color: Neutral.strong)),
+        const SizedBox(height: Space.xs),
+        Text(k.note, style: t.bodySmall?.copyWith(color: tone?.fg ?? Neutral.body)),
+      ]),
+    );
+  }
+
+  Widget _card(String key, String title, String subtitle, Widget child) {
+    final t = Theme.of(context).textTheme;
+    return Container(
+      key: ValueKey(key),
+      padding: const EdgeInsets.all(Space.lg),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(Radii.md),
+        border: Border.all(color: Neutral.line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title, style: t.titleMedium),
+        const SizedBox(height: 2),
+        Text(subtitle, style: t.bodySmall),
+        const SizedBox(height: Space.md),
+        child,
+      ]),
+    );
+  }
+
+  Widget _barRow(String label, String value, double fraction, Color color) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.sm),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(label, style: t.bodyMedium)),
+          Text(value, style: t.bodySmall?.copyWith(color: Neutral.strong, fontWeight: FontWeight.w600)),
+        ]),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: SizedBox(
+            height: 8,
+            child: Stack(children: [
+              Container(color: Neutral.lineSoft),
+              FractionallySizedBox(widthFactor: fraction.clamp(0.0, 1.0), child: Container(color: color)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _sentence(String key, String text) =>
+      Text(text, key: ValueKey(key), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Neutral.body));
+
+  Widget _pipeline(Insights d) {
+    final rows = [for (final (k, label) in Insights.pipeline) if ((d.stages[k] ?? 0) > 0) (label, d.stages[k]!)];
+    if (rows.isEmpty) return _sentence('pipeline-sentence', 'No jobs for this filter yet.');
+    final max = rows.map((r) => r.$2).reduce((a, b) => a > b ? a : b);
+    return Column(children: [for (final (label, n) in rows) _barRow(label, '$n', n / max, Brand.ribbon)]);
+  }
+
+  String _failsSubtitle(Insights d) => _class == null
+      ? 'General sheet, all classes: inspections with a non-compliance in each section'
+      : 'Inspections with a non-compliance in each section, this class';
+
+  Widget _fails(Insights d) {
+    if (d.fails.isEmpty) {
+      return _sentence('fails-sentence', d.inspections == 0 ? 'No inspections recorded for this filter yet.' : 'No non-compliances found in ${d.inspections} inspection${d.inspections == 1 ? '' : 's'}.');
+    }
+    if (d.inspections < Insights.minInspectionsForChart) {
+      final list = d.fails.map((f) => '${f.title} (${f.n})').join(', ');
+      return _sentence('fails-sentence', 'Only ${d.inspections} inspection${d.inspections == 1 ? '' : 's'} so far, too few for a rate. Sections with a non-compliance: $list.');
+    }
+    return Column(children: [
+      for (final f in d.fails) _barRow(f.title, '${f.n} of ${f.of} inspections', f.of == 0 ? 0 : f.n / f.of, Tone.bad.fg),
+    ]);
+  }
+
+  static int _sum(List<MonthCount> m) => m.fold(0, (a, b) => a + b.total);
+
+  String _renewalsLine(Insights d) {
+    final n = _sum(d.renewals);
+    return '$n certificate${n == 1 ? '' : 's'} expire${n == 1 ? 's' : ''} in the next 12 months';
+  }
+
+  Widget _renewals(Insights d) {
+    final n = _sum(d.renewals);
+    if (n < Insights.minForChart) {
+      if (n == 0) return _sentence('renewals-sentence', 'Nothing to renew in the next 12 months.');
+      final when = [for (final m in d.renewals) if (m.total > 0) '${m.label(year: true)}${m.total > 1 ? ' (${m.total})' : ''}'].join(', ');
+      return _sentence('renewals-sentence', '${_renewalsLine(d)}: $when.');
+    }
+    return _columns('renewals-chart', d.renewals, (m, i) => [(m.total, i <= 6 ? Tone.warn.fg : Neutral.faint)]);
+  }
+
+  String _issuedLine(Insights d) {
+    final n = _sum(d.issued);
+    return '$n in the last 12 months (archived clients left out)';
+  }
+
+  Widget _issued(Insights d) {
+    final n = _sum(d.issued);
+    if (n < Insights.minForChart) {
+      if (n == 0) return _sentence('issued-sentence', 'No certificates issued in the last 12 months.');
+      final when = [for (final m in d.issued) if (m.total > 0) '${m.label(year: true)}${m.total > 1 ? ' (${m.total})' : ''}'].join(', ');
+      return _sentence('issued-sentence', 'Issued in $when.');
+    }
+    final t = Theme.of(context).textTheme;
+    Widget key(Color c, String s) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 4),
+          Text(s, style: t.bodySmall),
+        ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _columns('issued-chart', d.issued, (m, i) => [
+            (m.granted, Tone.good.fg),
+            (m.conditional, Tone.warn.fg),
+            (m.refused, Tone.bad.fg),
+          ]),
+      const SizedBox(height: Space.sm),
+      Wrap(spacing: Space.md, children: [key(Tone.good.fg, 'Granted'), key(Tone.warn.fg, 'Conditional'), key(Tone.bad.fg, 'Refused')]),
+    ]);
+  }
+
+  /// Twelve columns, each a stack of (count, colour) from the bottom.
+  Widget _columns(String key, List<MonthCount> months, List<(int, Color)> Function(MonthCount, int) parts) {
+    final t = Theme.of(context).textTheme;
+    final max = months.map((m) => m.total).fold(1, (a, b) => a > b ? a : b);
+    const h = 110.0;
+    return SizedBox(
+      key: ValueKey(key),
+      height: h + 40,
+      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        for (final (i, m) in months.indexed)
+          Expanded(
+            child: Semantics(
+              label: '${m.label(year: true)}: ${m.total}',
+              child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (m.total > 0) Text('${m.total}', style: t.labelSmall?.copyWith(color: Neutral.strong)),
+                const SizedBox(height: 2),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Column(children: [
+                    for (final (n, c) in parts(m, i).reversed)
+                      if (n > 0) Container(height: n / max * h, color: c),
+                    if (m.total == 0) Container(height: 2, color: Neutral.line),
+                  ]),
+                ),
+                const SizedBox(height: 4),
+                Text(m.label(), style: t.labelSmall, maxLines: 1, overflow: TextOverflow.clip),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
+class _Kpi {
+  final String key, label, note;
+  final int value;
+  final Tone? tone;
+  const _Kpi(this.key, this.label, this.value, this.note, {this.tone});
+}

@@ -99,6 +99,35 @@ class FakeServer {
   /// Further dashboard reminders, shaped as /api/dashboard returns them.
   final List<Map<String, dynamic>> extraReminders = [];
 
+  /// GET /api/insights: the body served, the ?class= of each request, and a
+  /// status to refuse with (the Overview hides itself on an error).
+  Map<String, dynamic> insights = {
+    'classKey': null,
+    'totals': {'activeJobs': 4, 'waitingOnClient': 1, 'inForce': 6, 'renewalsDue': 2, 'openNonCompliances': 5, 'overdueActions': 1},
+    'stages': [
+      {'stage': 'site_inspection', 'n': 2},
+      {'stage': 'gap_closure', 'n': 1},
+      {'stage': 'final_validation', 'n': 1},
+    ],
+    'renewals': [
+      for (var i = 0; i < 12; i++) {'month': '2027-${(i + 1).toString().padLeft(2, '0')}', 'n': i == 1 ? 2 : (i == 4 ? 1 : (i == 9 ? 3 : 0))},
+    ],
+    'issued': [
+      for (var i = 0; i < 12; i++) {'month': '2026-${(i + 1).toString().padLeft(2, '0')}', 'granted': i % 3 == 0 ? 1 : 0, 'conditional': i == 10 ? 2 : 0, 'refused': i == 11 ? 1 : 0},
+    ],
+    'fails': {
+      'inspections': 8,
+      'sections': [
+        {'template': 'wks17-general', 'ordinal': 4, 'title': 'Signage', 'n': 5, 'of': 8},
+        {'template': 'wks17-general', 'ordinal': 6, 'title': 'Emergency response plans (ERP)', 'n': 3, 'of': 8},
+      ],
+    },
+  };
+  final List<String?> insightsQueries = [];
+  /// 404 by default: the board tests predate the Overview and test the board;
+  /// overview_test.dart switches it on.
+  int insightsStatus = 404;
+
   /// Sections the job does not assess (scope choices not picked, or work
   /// outside the authorisation), as GET /api/jobs/:id reports them.
   final List<Map<String, dynamic>> excludedSections = [];
@@ -538,6 +567,11 @@ class FakeServer {
         if (path == '/api/jobs/7/issuance-check') return http.Response(jsonEncode(check()), 200);
         if (path == '/api/jobs/7/site-block') return http.Response('{"ok":true}', 200);
         if (path == '/api/dashboard') return http.Response(jsonEncode(dashboard()), 200);
+        if (path == '/api/insights') {
+          insightsQueries.add(req.url.queryParameters['class']);
+          if (insightsStatus != 200) return http.Response('{"error":"refused"}', insightsStatus);
+          return http.Response(jsonEncode(insights), 200);
+        }
         if (path == '/api/sheet-sets') return http.Response(jsonEncode(sheetSets()), 200);
         if (path == '/api/jobs/7/send') {
           final b = jsonDecode(req.body) as Map<String, dynamic>;
