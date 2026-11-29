@@ -694,7 +694,7 @@ class _JobsBoardState extends State<JobsBoard> {
                 // after what needs doing today. Not a peer reviewer's: the
                 // numbers are not theirs (B8).
                 if (!widget.session.isPeerReviewer && !_showArchived)
-                  OverviewPanel(api: widget.api, refresh: _refresh),
+                  OverviewPanel(api: widget.api, sync: widget.sync, canPlace: widget.session.canRecord, refresh: _refresh),
                 _listHeader(
                   _showArchived
                       ? archived.length

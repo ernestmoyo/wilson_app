@@ -238,7 +238,7 @@ void main() {
 
   group('By client / All jobs', () {
     testWidgets('All jobs lists every open job in one list, what needs doing first', (tester) async {
-      await open(tester, server: mixed(), size: const Size(1180, 1600));
+      await open(tester, server: mixed(), size: const Size(1180, 2400));
       expect(find.byKey(const ValueKey('client-1')), findsOneWidget, reason: 'By client is the default');
       await tester.tap(find.byKey(const ValueKey('view-jobs')));
       await tester.pumpAndSettle();
@@ -256,7 +256,7 @@ void main() {
     });
 
     testWidgets('stage filters narrow All jobs', (tester) async {
-      await open(tester, server: mixed(), size: const Size(1180, 1600));
+      await open(tester, server: mixed(), size: const Size(1180, 2400));
       await tester.tap(find.byKey(const ValueKey('view-jobs')));
       await tester.pumpAndSettle();
       for (final k in ['all', 'in-progress', 'waiting', 'issued']) {
@@ -287,7 +287,7 @@ void main() {
     });
 
     testWidgets('search works in All jobs too', (tester) async {
-      await open(tester, server: mixed(), size: const Size(1180, 1600));
+      await open(tester, server: mixed(), size: const Size(1180, 2400));
       await tester.tap(find.byKey(const ValueKey('view-jobs')));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const ValueKey('board-search')), 'waiting');
@@ -297,7 +297,7 @@ void main() {
     });
 
     testWidgets('the chosen view is remembered while the app is open', (tester) async {
-      await open(tester, server: mixed(), size: const Size(1180, 1600));
+      await open(tester, server: mixed(), size: const Size(1180, 2400));
       await tester.tap(find.byKey(const ValueKey('view-jobs')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('job-7')));

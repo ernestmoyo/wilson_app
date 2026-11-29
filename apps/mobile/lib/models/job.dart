@@ -8,6 +8,7 @@
 library;
 
 import 'dashboard.dart' show describeEvent;
+import 'places.dart' show SitePosition;
 
 /// node-postgres hands int8 over as strings; accept either.
 int _int(Object? v) => v is int ? v : int.parse("$v");
@@ -339,6 +340,9 @@ class JobRecord {
   final String clientName;
   final String locationName;
   final String? address;
+  /// The site row of this job, and where its address is on the map (Phase 2).
+  final int? siteId;
+  final SitePosition? position;
   final int? inspectionId;
   /// Items the latest inspection must answer (scope choices applied); null
   /// from an older server.
@@ -402,6 +406,8 @@ class JobRecord {
     required this.clientName,
     required this.locationName,
     this.address,
+    this.siteId,
+    this.position,
     this.inspectionId,
     this.itemsInScope,
     this.templateCodes,
@@ -470,6 +476,8 @@ class JobRecord {
       clientName: client['legalName'] as String? ?? '',
       locationName: loc['name'] as String? ?? '',
       address: loc['address'] as String?,
+      siteId: loc['siteId'] == null ? null : _int(loc['siteId']),
+      position: SitePosition.fromJson(loc['place']),
       inspectionId: inspections.isEmpty ? null : _int((inspections.first as Map)['id']),
       itemsInScope: j['itemsInScope'] == null ? null : _int(j['itemsInScope']),
       templateCodes: (() {

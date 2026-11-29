@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/dashboard.dart';
 import '../models/insights.dart';
 import '../sync/api_client.dart';
+import '../sync/sync_service.dart';
 import '../theme.dart';
+import 'map_panel.dart';
 
 /// The Overview above the clients (docs/20261129-landing, Q2): four key
 /// figures, the pipeline, where sites fail, renewals ahead and certificates
@@ -13,9 +15,13 @@ import '../theme.dart';
 class OverviewPanel extends StatefulWidget {
   final ApiClient api;
 
+  /// Records a site's place on the map; null hides Place.
+  final SyncService? sync;
+  final bool canPlace;
+
   /// Bumped by the board on every reload, so the figures follow it.
   final int refresh;
-  const OverviewPanel({super.key, required this.api, this.refresh = 0});
+  const OverviewPanel({super.key, required this.api, this.sync, this.canPlace = true, this.refresh = 0});
 
   @override
   State<OverviewPanel> createState() => _OverviewPanelState();
@@ -136,6 +142,9 @@ class _OverviewPanelState extends State<OverviewPanel> {
             children: [for (final k in tiles) SizedBox(width: tileW, child: _kpiTile(k))],
           );
         }),
+        const SizedBox(height: Space.md),
+        // Where the work is (Phase 2): follows the class chips.
+        MapPanel(api: widget.api, sync: widget.sync, classKey: _class, refresh: widget.refresh, canPlace: widget.canPlace),
         const SizedBox(height: Space.md),
         LayoutBuilder(builder: (context, box) {
           final two = box.maxWidth >= 720;

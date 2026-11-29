@@ -66,7 +66,7 @@ class FakeServer {
   String? rejectPurgeWith;
   String get kind => switch (classKey) { 'handler_6' => 'handler', 'cylinder_fern' || 'cylinder_un' => 'cylinder', _ => 'location' };
 
-  Map<String, dynamic> get location => {'id': 1, 'name': 'G2 Chiller', 'address': '2 Sterling Avenue, Manurewa East, Auckland 2102', 'summary': 'Cool room'};
+  Map<String, dynamic> get location => {'id': 1, 'name': 'G2 Chiller', 'address': '2 Sterling Avenue, Manurewa East, Auckland 2102', 'summary': 'Cool room', 'siteId': 1, 'place': sitePlace};
 
   /// A server with nothing on it yet.
   bool noJobs = false;
@@ -124,6 +124,40 @@ class FakeServer {
     },
   };
   final List<String?> insightsQueries = [];
+
+  // ── the map (Phase 2) ─────────────────────────────────────────────────────
+  /// Where job 7's address is on the map (null: not placed).
+  Map<String, dynamic>? sitePlace;
+
+  /// GET /api/places: one placed site, one not placed.
+  List<Map<String, dynamic>> places = [
+    {
+      'key': '2|1 wharf road', 'clientId': 2, 'clientName': 'Harbour Chemicals', 'address': '1 Wharf Road, Napier', 'siteId': 2,
+      'place': {'lat': -39.48, 'lon': 176.91, 'region': "Hawke's Bay", 'source': 'lookup'},
+      'state': 'renewal_due',
+      'locations': [
+        {'name': 'Dangerous goods store', 'jobId': 8, 'stage': 'monitoring', 'state': 'renewal_due'},
+        {'name': 'Tank farm', 'jobId': 9, 'stage': 'site_inspection', 'state': 'in_progress'},
+      ],
+    },
+    {
+      'key': '1|2 sterling avenue, manurewa east, auckland 2102', 'clientId': 1, 'clientName': 'Argenta Manufacturing Limited',
+      'address': '2 Sterling Avenue, Manurewa East, Auckland 2102', 'siteId': 1, 'place': null, 'state': 'in_progress',
+      'locations': [
+        {'name': 'G2 Chiller', 'jobId': 7, 'stage': 'site_inspection', 'state': 'in_progress'},
+      ],
+    },
+  ];
+  final List<String?> placesQueries = [];
+  int placesStatus = 200;
+
+  /// POST /api/geocode: what the lookup finds, whether it is switched on, and each request.
+  List<Map<String, dynamic>> geocodeCandidates = [
+    {'lat': -37.0021, 'lon': 174.8943, 'region': 'Auckland', 'label': '2 Sterling Avenue, Manurewa East, Auckland'},
+  ];
+  bool geocodeEnabled = true;
+  int geocodeStatus = 200;
+  final List<Map<String, dynamic>> geocodeRequests = [];
   /// 200: every board test runs with the Overview on the page, as users see it
   /// (adviser 29 Nov, 4).
   int insightsStatus = 200;
@@ -431,6 +465,12 @@ class FakeServer {
         comms.add({...p, 'id': comms.length + 1, 'occurred_at': '2026-09-10T00:00:00Z'});
       case 'job.transition':
         stage = p['toStage'] as String;
+      case 'site.place':
+        final at = {'lat': p['lat'], 'lon': p['lon'], 'region': p['region'], 'source': p['source']};
+        if (p['siteId'] == 1) sitePlace = at;
+        for (final x in places) {
+          if (x['siteId'] == p['siteId']) x['place'] = at;
+        }
       case 'client.archive':
         final id = p['clientId'] as int;
         p['archived'] == false ? archivedClients.remove(id) : archivedClients.add(id);
@@ -571,6 +611,16 @@ class FakeServer {
           insightsQueries.add(req.url.queryParameters['class']);
           if (insightsStatus != 200) return http.Response('{"error":"refused"}', insightsStatus);
           return http.Response(jsonEncode(insights), 200);
+        }
+        if (path == '/api/places') {
+          placesQueries.add(req.url.queryParameters['class']);
+          if (placesStatus != 200) return http.Response('{"error":"refused"}', placesStatus);
+          return http.Response(jsonEncode({'classKey': req.url.queryParameters['class'], 'places': places}), 200);
+        }
+        if (path == '/api/geocode' && req.method == 'POST') {
+          geocodeRequests.add(jsonDecode(req.body) as Map<String, dynamic>);
+          if (geocodeStatus != 200) return http.Response('{"error":"down"}', geocodeStatus);
+          return http.Response(jsonEncode({'enabled': geocodeEnabled, 'candidates': geocodeEnabled ? geocodeCandidates : []}), 200);
         }
         if (path == '/api/sheet-sets') return http.Response(jsonEncode(sheetSets()), 200);
         if (path == '/api/jobs/7/send') {

@@ -128,6 +128,7 @@ class Outbox {
         'job.unit.upsert' || 'job.unit.remove' => 'u:${p['jobId']}/${p['ordinal']}',
         'inspection.sign' => 'g:${p['inspectionId']}/${p['which']}',
         'job.transition' => 't:${p['jobId']}/${p['toStage']}',
+        'site.place' => 'p:${p['siteId']}',
         _ => '',
       };
 

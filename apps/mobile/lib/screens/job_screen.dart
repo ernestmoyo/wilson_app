@@ -12,6 +12,7 @@ import '../sync/sync_service.dart';
 import '../theme.dart';
 import '../widgets/brand_bar.dart';
 import '../widgets/job_context_bar.dart';
+import '../widgets/place_dialog.dart';
 import '../widgets/ui.dart';
 
 /// Opens a server document in the browser (see [ApiClient.documentUri]: no
@@ -719,6 +720,28 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
       title: 'Site and scope',
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if ((j.address ?? '').isNotEmpty) KeyValueRow('Address', j.address!),
+        // Where the address is on the map (Phase 2); handler and cylinder jobs are not mapped.
+        if (j.siteId != null && (j.address ?? '').isNotEmpty && j.kind != 'handler' && j.kind != 'cylinder')
+          Row(key: const ValueKey('site-place'), children: [
+            Expanded(
+              child: KeyValueRow('On the map', j.position == null
+                  ? 'Not placed yet'
+                  : [if (j.position!.region != null) j.position!.region!, 'placed'].join(' · ')),
+            ),
+            if (CurrentUser.canRecord)
+              TextButton.icon(
+                key: const ValueKey('place-on-map'),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        final ok = await showPlaceDialog(context,
+                            api: widget.sync.api, sync: widget.sync, siteId: j.siteId!, address: j.address!, current: j.position);
+                        if (ok) await _reload();
+                      },
+                icon: const Icon(Icons.place_outlined, size: 18),
+                label: Text(j.position == null ? 'Place on map' : 'Move'),
+              ),
+          ]),
         if (_setName(j) != null) KeyValueRow('Assessed against', _setName(j)!),
         KeyValueRow('Items assessed', j.inspectionId == null ? 'Inspection not started' : '${j.assessedCount} of $total'),
         if (j.managerEmail != null) KeyValueRow('Site contact', j.managerEmail!),
