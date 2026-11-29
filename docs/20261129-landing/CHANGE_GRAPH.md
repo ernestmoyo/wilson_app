@@ -1,0 +1,137 @@
+# Change graph — landing page as an overview dashboard (29 Nov 2026)
+
+**Source.** Owner, 29 Nov: "it will be good on the first page to see these places by location etc, and have typical first page which is interesting to come back to and also think in the tableau / powerbi type of approach. Can you step back and work on the landing page / dashboard. Graph approach, without affecting what's live on production."
+
+## 1. The asks
+
+| # | Ask (owner's words, short) | Status |
+|---|---|---|
+| C1 | "see these places by location": sites on a map | Plan; **Q1** (how a site gets its map position) |
+| C2 | "typical first page which is interesting to come back to" | Plan |
+| C3 | "tableau / powerbi type of approach": KPI tiles, charts, slicers that filter everything | Plan |
+| C4 | "without affecting what's live" | Constraint: own branch, local data only, no deploy, additive schema only |
+
+## 2. Today (verified)
+
+| Node | file:line |
+|---|---|
+| Route `/` is the Clients board | `apps/mobile/lib/app.dart:151` |
+| Board layout: welcome + date, quick actions (New job / Continue / To review), **Needs attention** tiles, client cards (or All jobs with stage filter), Recent activity, Past/Archived footer | `apps/mobile/lib/screens/jobs_board.dart:729-1199` |
+| `/api/jobs`: one row per job, with client, location name, `site.address`, stage, class, item counts, non-compliant count, certificate decision, last activity | `apps/server/src/app.mjs:567-603` |
+| `/api/dashboard`: reminders (renewal ≤180 d, RFI >7 d, actions ≤14 d, stalled, no action, triage, decide, conditions) + last 30 activity events | `app.mjs:1415-1489` |
+| Location data: `site.address` is **free text only**. No coordinates, region or town. The only coordinates in the schema are on evidence photos (`gps_lat/lon`) | `packages/db/migrations/002_instance_layer.sql:104-108, 304-305` |
+| Roles: peer reviewers see only flagged jobs, and get an empty dashboard | `app.mjs:600, 1417` |
+| Archived clients are off every list | `app.mjs:1421` etc. |
+| App dependencies: no chart or map package | `apps/mobile/pubspec.yaml:44-59` |
+| Live volume: about 3 clients and 5 jobs (Argenta, Fluidex), growing | memory `live-data-is-pre-launch` |
+
+## 3. Found along the way
+
+- **F1.** The board and the dashboard both compute "where things stand", from two endpoints with two sets of joins. A third (insights) must not drift from them. It should share the same filters: archived clients out, peer reviewer limited, refusals not counted as certificates in force.
+- **F2.** A refusal is still counted wherever "certificate exists" is the test (for example, "has certificate" on the board row). Insights must count by `decision`.
+- **F3.** At today's volume, most charts would show 1-5 bars. The design must read well when it is nearly empty (no "0%" doughnuts) and when it holds hundreds of jobs.
+
+## 4. Proposed first page
+
+One page, top to bottom (wide: grid; phone: stacked):
+
+1. **Header.** Greeting, date, sync state. **Slicers:** class (2/3.1, 5.1, 3.2/4, 6/8, handler, cylinder, container), client, period (this year / 12 months / all). Every tile, chart and map below follows them (cross-filter, the Power BI habit). Clicking a bar or a pin filters too.
+2. **KPI row (4 tiles), each with a trend sparkline:**
+   - Active jobs, with how many are waiting on the client.
+   - Certificates in force (granted or conditional, not expired).
+   - Renewals due in 90 days.
+   - Open non-compliances, with how many corrective actions are overdue.
+3. **Map of sites.** Pins coloured by state: in progress / certified / renewal due / refused or overdue. Clustered when zoomed out. A pin card shows client, location, stage and next step, and opens the job. A **By region** list beside the map gives the same counts without the map (for phone and accessibility).
+4. **Pipeline.** Jobs per stage 1-8 as a horizontal funnel. Click a stage to filter.
+5. **Where sites fail.** The top 10 check-sheet sections by non-compliance rate, across all inspections. This is the "interesting to come back to" view: it shows Bryan patterns across his clients (signage, bunding, ERP, …).
+6. **Renewals ahead.** Certificates expiring per month for the next 12 months, stacked by class.
+7. **Output.** Certificates issued per month for the trailing 12 months (granted / conditional / refused).
+8. **Needs attention** (today's tiles, unchanged) and **Recent activity**.
+9. The **Clients** list moves to its own tab beside **Overview**, unchanged.
+
+## 5. Graph
+
+```mermaid
+graph LR
+  subgraph Server [server, additive]
+    MIG[migration 020: site.lat, site.lon, site.region, site.geocoded_at<br/>nullable] --> SITE[site]
+    GEO[geocode on create / address change<br/>Q1] -.-> SITE
+    INS[GET /api/insights?class&client&period<br/>read-only aggregates] --> KPI & PIPE & FAIL & REN & OUT & PINS
+    SITE --> PINS[pins]
+    JOB[job / stage] --> PIPE[pipeline] & KPI
+    CERT[certificate<br/>by decision, F2] --> KPI & REN[renewals ahead] & OUT[issued per month]
+    FIND[finding + checksheet_section] --> FAIL[where sites fail]
+    CA[corrective_action] --> KPI
+  end
+  subgraph App [Flutter, new]
+    OV[Overview tab = new home] --> SL[slicers] --> TILES & MAP & CHARTS
+    INS --> OV
+    DASH[/api/dashboard unchanged/] --> ATT[Needs attention, Activity]
+    OV --> ATT
+    CL[Clients tab = today's board, unchanged] 
+  end
+  ROLE[peer reviewer: no insights] -.-> INS
+  ARCH[archived clients out] -.-> INS
+  LIVE[(live)] -. no deploy, no write .- Server
+```
+
+## 6. Decisions (proposed)
+
+- **B1. Build on a new branch** (`feat/overview-landing`) off `feat/graph-model`. Local PGlite with a **fictional seed** (about 25 sites across NZ, 40 jobs over 18 months) for previews and screenshots. Nothing touches live: no deploy, no live reads. *If wrong:* delete the branch.
+- **B2. One new read-only endpoint, `/api/insights`.** `/api/jobs` and `/api/dashboard` stay unchanged, so the Clients tab and Needs attention cannot regress. It applies the same archived and role filters as `/api/dashboard` (F1) and counts certificates by decision (F2). *If wrong:* drop the route.
+- **B3. Map position is stored on `site`:** nullable `lat`, `lon`, `region` and `geocoded_at`, in an additive migration, with no backfill in the migration itself. A backfill of live sites is its own step and its own yes, done through the app. *If wrong:* the columns stay null and the map shows "not placed yet".
+- **B4. Charts are drawn in-house** (Flutter `CustomPaint`; bars, funnel, sparkline, stacked columns). This avoids a chart dependency and gives full control of look and dark mode. The map uses `flutter_map` (open-source) with OpenStreetMap-based tiles and attribution. *If wrong:* swap in `fl_chart`. The data layer is unchanged.
+- **B5. Empty states are designed, not defaulted** (F3). Under 3 data points, a chart becomes a sentence ("2 certificates issued this year, both class 6/8"). A site with no position is listed under the map as "not placed yet".
+- **B6. Overview becomes the first page;** Clients is one tab away. Deep links (`/jobs/:id`) are unchanged.
+
+## 7. Questions for the owner
+
+1. **Map position (C1).** How should a site get onto the map?
+   - (a) **Automatic:** the address is looked up with a free geocoder (OpenStreetMap Nominatim) when a site is saved. The certifier can drag the pin to correct it. Client site addresses are sent to that service.
+   - (b) **By hand:** the certifier drops the pin once per site. No address leaves the system.
+   - (c) Both: automatic first, drag to correct. *(Recommended)*
+2. **First page.** Should Overview replace the Clients board as the first page, with Clients one tab away (recommended)? Or should Overview sit above the Clients list on one long page?
+3. **Anything specific Bryan watches** that should be a tile, such as revenue or invoices, hours per job, or WorkSafe register entries? None of these are in the system today. Revenue would need new data.
+
+## 8. Phases
+
+| Phase | What | Waits on |
+|---|---|---|
+| 0 | This graph, the adviser, a clickable mockup with fictional data | — |
+| 1 | `/api/insights` + tests; fictional seed; Overview tab with KPI row, pipeline, where-sites-fail, renewals, output, slicers; Clients tab | owner's go (Q2) |
+| 2 | Migration 020 + geocode (per Q1) + map + By region | Q1 |
+| 3 | Backfill live sites' positions (preview, then per-site yes) and deploy | owner's word, separately |
+
+## Adviser round 1 (on the plan) and what changed
+
+| # | Point | Verified | Change |
+|---|---|---|---|
+| 1 must | Preview builds can leak to live: Vercel serves `apps/server/public` (git-tracked) and `vercel deploy --prod` ships the working tree | Yes (`vercel.json` outputDirectory) | **B1 amended:** web previews are built with `-o` to the scratchpad, never into `apps/server/public`. The branch never commits a bundle until deploy. |
+| 2 must | Deploy = migrate: `apps/server/api/index.mjs:16-19` runs `migrate()` on every cold start | Yes | Migration 020 is **not in Phase 1**. Phase 3 states that a deploy carrying it applies it to Neon. |
+| 3 must | The fictional seed needs a hard guard | — | **B7:** `scripts/seed-sample.mjs` refuses to run when `DATABASE_URL` or `POSTGRES_URL` is set. Never called from `seedDefaults`. Tested. |
+| 4 must | Peer reviewers would land on an Overview they cannot use (`/api/insights` is not on their allowlist, `app.mjs:462`) | Yes | **B8:** a peer reviewer goes to Clients and has no Overview tab. Test. |
+| 5 must | "Where sites fail" misleads at n≈5, mixes classes and revisions; must define what it counts | Yes (`finding.status` current; a corrective action does not change the finding) | **B9:** counts findings **found non-compliant at inspection** (the finding keeps that status after the fix), per sheet section, **within one class**, shown as "3 of 5 inspections", `not_applicable`/`pending` out of the denominator. Under 5 inspections in the filter it becomes a sentence listing the sections. |
+| 6 must | Renewal windows disagree (KPI 90 days, Needs attention 180); a location renewed under a new job still counts | Yes (`app.mjs:1422`; one certificate per job, no supersede link) | **B10:** one window, **6 months**, matching the reminder. In force, renewals and pins count the **latest certificate per `hs_location`**. |
+| 7 must | Pins per site vs certification per `hs_location`; handler jobs certify a person | Yes (`002:112, 137`) | **B11:** one pin per site, coloured by its worst location state, with a count when it holds several. Handler and cylinder jobs stay off the map. |
+| 8 must | Geocoding has no hook: no `UPDATE site` path, and the site is created inside the `createJob` transaction | Yes (`app.mjs:618`) | **B12:** an explicit **Place on map** action records a `site.place` sync event (audited, certifier and reviewer), outside job creation. A failed lookup never blocks anything. |
+| 9 must | Map tiles also disclose (the viewport around client sites) and fail offline | Agreed | Added to Q1. A site list and region counts work with no tiles. |
+| 10 | Scope too big for 3 clients and 5 jobs; sparklines change retroactively after a purge or archive | Agreed | **Phase 1 slimmed.** Sparklines dropped. |
+| 11 | "Funnel" is wrong: stages loop (RFI, gap closure) and include closed/referred | Yes (`002:20-29`) | Plain bars of current counts per stage. |
+| 12 | Archived clients drop out of "Output" | Agreed | Archived clients are out everywhere, the same as the board. A note under Output says so. In force and renewals ignore the period slicer. |
+| 13 | `/` changing meaning touches 9 tests, `boardView` and the login redirect | Yes (`app.dart:50, 126`) | **B6 amended:** Overview at `/`, board at `/clients`. "Continue" (the last job) stays on Overview, so the route to a job on site is no longer. |
+| 14 | Ask what "these places" means: map pins, or grouping by town and region? | Agreed | Folded into Q1. |
+
+## Revised phases
+
+| Phase | What | Waits on |
+|---|---|---|
+| 0 | This graph, the adviser, the mockup (sample data): https://claude.ai/artifact/XK3eMnfU8GtWvYS9xtzBXB | done |
+| 1 | `GET /api/insights` (read-only, B2, B9, B10) + tests; seed script (B7); Overview at `/` (KPI tiles, stage bars, renewals ahead, issued per month, where sites fail, Needs attention, activity, class slicer); Clients at `/clients`; peer reviewer routing (B8). Preview in the scratchpad only | owner's go on Q2 |
+| 2 | Migration 020 (site lat/lon/region, nullable) + `site.place` event + map + By region | Q1 |
+| 3 | Deploy (applies 020 to Neon), then place live sites through the app, one yes each | owner's word |
+
+## Questions for the owner (final)
+
+1. **"See these places by location":** pins on a map of NZ, or grouped by region and town (a list, no map)? If a map: should a site be placed (a) automatically, by looking up its address with OpenStreetMap's free service, (b) by hand, with Bryan dropping a pin once, or (c) automatically, then dragged to correct (recommended)? Note: (a) and (c) send client site addresses to that service. Map tiles also come from an outside server, and the map is blank offline. The region list works either way.
+2. **First page:** Overview as the first page, with Clients one tab away (recommended)?
+3. **Anything else Bryan wants to see at a glance?** For example, revenue, hours per job or WorkSafe register entries. These are not recorded today and would need new data.
