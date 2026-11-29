@@ -1499,6 +1499,90 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     res.json({ reminders, activity: activity.rows, mailConfigured: mailConfigured() });
   }));
 
+  // ── the Overview's numbers (docs/20261129-landing, B2, B9, B10) ──
+  // Read-only. Archived clients out, like the board; peer reviewers never
+  // reach it (not on their allowlist above). A "place" is client + address +
+  // location name: every job makes its own site and location rows (F4), so a
+  // renewal is a new row, and only the latest certificate per place counts.
+  app.get('/api/insights', wrap(async (req, res) => {
+    const cls = req.query.class ? String(req.query.class) : null;
+    if (cls && !SHEET_SETS.sets.some((x) => x.key === cls)) {
+      return res.status(400).json({ error: `unknown class "${cls}": use a sheet set key, e.g. class_6_8` });
+    }
+    const jobs = `
+      SELECT j.id, j.stage, j.class_key, j.client_id,
+             j.client_id || '|' || lower(trim(COALESCE(s.address, ''))) || '|' || lower(trim(COALESCE(l.name, ''))) AS place
+      FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL
+      LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
+      WHERE ($1::text IS NULL OR j.class_key = $1)`;
+    // Active = not yet decided: a job with a certificate is counted in force, not here.
+    const ACTIVE = `b.stage NOT IN ('certificate_issued', 'monitoring', 'closed', 'referred')`;
+    const latest = `
+      SELECT DISTINCT ON (b.place) c.decision, c.expiry_date
+      FROM certificate c JOIN b ON b.id = c.job_id
+      ORDER BY b.place, c.issue_date DESC, c.id DESC`;
+    const [totals, stages, renewals, issued, fails] = await Promise.all([
+      db.query(`WITH b AS (${jobs}), lc AS (${latest}), inforce AS (
+                  SELECT * FROM lc WHERE decision <> 'refused' AND (expiry_date IS NULL OR expiry_date >= current_date))
+                SELECT (SELECT count(*) FROM b WHERE ${ACTIVE})::int AS "activeJobs",
+                       (SELECT count(*) FROM b WHERE b.stage IN ('rfi', 'gap_closure'))::int AS "waitingOnClient",
+                       (SELECT count(*) FROM inforce)::int AS "inForce",
+                       (SELECT count(*) FROM inforce WHERE expiry_date <= current_date + interval '6 months')::int AS "renewalsDue",
+                       (SELECT count(*) FROM finding f JOIN inspection i ON i.id = f.inspection_id JOIN b ON b.id = i.job_id
+                         WHERE f.status = 'non_compliant' AND ${ACTIVE}
+                           AND NOT EXISTS (SELECT 1 FROM corrective_action ca WHERE ca.finding_id = f.id AND ca.status = 'verified'))::int AS "openNonCompliances",
+                       (SELECT count(*) FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
+                         JOIN inspection i ON i.id = f.inspection_id JOIN b ON b.id = i.job_id
+                         WHERE ca.status <> 'verified' AND ca.due_date < current_date AND ${ACTIVE})::int AS "overdueActions"`, [cls]),
+      db.query(`WITH b AS (${jobs}) SELECT stage::text AS stage, count(*)::int AS n FROM b GROUP BY stage ORDER BY stage`, [cls]),
+      db.query(`WITH b AS (${jobs}), lc AS (${latest})
+                SELECT to_char(expiry_date, 'YYYY-MM') AS month, count(*)::int AS n FROM lc
+                WHERE decision <> 'refused' AND expiry_date >= current_date
+                  AND expiry_date < date_trunc('month', current_date) + interval '12 months'
+                GROUP BY 1`, [cls]),
+      db.query(`WITH b AS (${jobs})
+                SELECT to_char(c.issue_date, 'YYYY-MM') AS month, c.decision::text AS decision, count(*)::int AS n
+                FROM certificate c JOIN b ON b.id = c.job_id
+                WHERE c.issue_date >= date_trunc('month', current_date) - interval '11 months'
+                GROUP BY 1, 2`, [cls]),
+      // Inspections with at least one non-compliance in a section, out of the
+      // inspections that assessed that section (pending and N/A left out). A
+      // finding keeps its status after the fix: this is "found at inspection".
+      db.query(`WITH b AS (${jobs}), f AS (
+                  SELECT i.id AS inspection_id, t.code, cs.ordinal, cs.title, fi.status
+                  FROM finding fi JOIN inspection i ON i.id = fi.inspection_id JOIN b ON b.id = i.job_id
+                  JOIN checksheet_item ci ON ci.id = fi.item_id JOIN checksheet_section cs ON cs.id = ci.section_id
+                  JOIN checksheet_template t ON t.id = cs.template_id
+                  WHERE fi.status IN ('compliant', 'non_compliant', 'conditional')
+                    AND ($1::text IS NOT NULL OR t.code = 'wks17-general'))
+                SELECT code AS template, ordinal, max(title) AS title,
+                       count(DISTINCT inspection_id) FILTER (WHERE status = 'non_compliant')::int AS n,
+                       count(DISTINCT inspection_id)::int AS "of",
+                       (SELECT count(DISTINCT inspection_id) FROM f)::int AS inspections
+                FROM f GROUP BY code, ordinal`, [cls]),
+    ]);
+    const ym = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const now = new Date();
+    const months = (from, n) => Array.from({ length: n }, (_, k) => ym(new Date(now.getFullYear(), now.getMonth() + from + k, 1)));
+    const rn = new Map(renewals.rows.map((r) => [r.month, r.n]));
+    const isd = issued.rows;
+    const count = (m, d) => isd.find((r) => r.month === m && r.decision === d)?.n ?? 0;
+    res.json({
+      classKey: cls,
+      totals: totals.rows[0],
+      stages: stages.rows,
+      renewals: months(0, 12).map((m) => ({ month: m, n: rn.get(m) ?? 0 })),
+      issued: months(-11, 12).map((m) => ({ month: m, granted: count(m, 'granted'), conditional: count(m, 'conditional'), refused: count(m, 'refused') })),
+      fails: {
+        inspections: fails.rows[0]?.inspections ?? 0,
+        sections: fails.rows.filter((r) => r.n > 0)
+          .map(({ template, ordinal, title, n, of }) => ({ template, ordinal, title, n, of }))
+          .sort((x, y) => y.n - x.n || y.n / y.of - x.n / x.of || x.template.localeCompare(y.template) || x.ordinal - y.ordinal)
+          .slice(0, 8),
+      },
+    });
+  }));
+
   // ── the non-compliance report: what goes to the client after the visit ──
   async function nonComplianceData(id) {
     const j = await db.query(`
