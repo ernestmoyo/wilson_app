@@ -222,6 +222,17 @@ void main() {
     expect(find.byKey(const ValueKey('map')), findsNothing);
   });
 
+  testWidgets('Map or Aerial: the switch on the Overview map and in Place on map (opens on aerial)', (t) async {
+    await open(t);
+    await tapKey(t, 'show-map');
+    expect(find.byKey(const ValueKey('background-aerial')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('background-aerial')));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    await tapKey(t, 'place-1');
+    expect(find.descendant(of: find.byKey(const ValueKey('place-dialog')), matching: find.byKey(const ValueKey('background-map'))), findsOneWidget);
+  });
+
   testWidgets('phone width: the card stacks without overflow, map included', (t) async {
     await open(t, size: const Size(390, 4200));
     await tapKey(t, 'show-map');

@@ -51,6 +51,9 @@ class _MapPanelState extends State<MapPanel> {
   /// A tapped region: the map zooms to its sites.
   String? _region;
 
+  /// The topographic map by default; aerial photos on request.
+  bool _aerial = false;
+
   static bool get _touch => defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
 
   bool get _mapOn => _showMap ?? (MapTiles.layer() != null && MediaQuery.sizeOf(context).width >= 900);
@@ -283,7 +286,7 @@ class _MapPanelState extends State<MapPanel> {
         ? null
         : LatLngBounds(LatLng(lats.reduce((a, b) => a < b ? a : b), lons.reduce((a, b) => a < b ? a : b)),
             LatLng(lats.reduce((a, b) => a > b ? a : b), lons.reduce((a, b) => a > b ? a : b)));
-    final tiles = MapTiles.layer();
+    final tiles = MapTiles.background(_aerial);
     return ClipRRect(
       borderRadius: BorderRadius.circular(Radii.md),
       child: SizedBox(
@@ -337,6 +340,7 @@ class _MapPanelState extends State<MapPanel> {
             ]),
             const MapAttribution(),
             const _ZoomButtons(),
+            BackgroundSwitch(aerial: _aerial, onChanged: (v) => setState(() => _aerial = v)),
           ],
         ),
       ),

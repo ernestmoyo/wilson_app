@@ -20,13 +20,65 @@ class MapTiles {
   static const url = _custom != ''
       ? _custom
       : 'https://basemaps.linz.govt.nz/v1/tiles/topo-raster/WebMercatorQuad/{z}/{x}/{y}.webp${_key == '' ? '' : '?api=$_key'}';
-  static Widget? Function() layer = () => TileLayer(urlTemplate: url, userAgentPackageName: 'nz.co.assuresafety.field', maxNativeZoom: 18);
+  /// Without a key LINZ serves tiles to zoom 8 only (checked 29 Nov 2026:
+  /// zoom 9 and closer answer "API Key Invalid: missing"); closer in, the
+  /// zoom-8 tiles are stretched, so the map is soft rather than blank. The
+  /// free Developer key lifts this to street level.
+  static const hasKey = _key != '';
+  static const _maxNative = hasKey ? 18 : 8;
+  static Widget? Function() layer = () => TileLayer(urlTemplate: url, userAgentPackageName: 'nz.co.assuresafety.field', maxNativeZoom: _custom != '' ? 18 : _maxNative);
+
+  /// LINZ aerial photos, from the same free service: sharp enough to put a pin
+  /// on the store or tank, not just the street (29 Nov 2026).
+  static const aerialUrl =
+      'https://basemaps.linz.govt.nz/v1/tiles/aerial/WebMercatorQuad/{z}/{x}/{y}.webp${_key == '' ? '' : '?api=$_key'}';
+  static Widget? Function() aerialLayer = () => TileLayer(urlTemplate: aerialUrl, userAgentPackageName: 'nz.co.assuresafety.field', maxNativeZoom: hasKey ? 20 : 8);
+
+  /// The background chosen: aerial or the topographic map.
+  /// No tiles at all (tests) means none of either kind.
+  static Widget? background(bool aerial) {
+    final base = layer();
+    if (base == null || !aerial) return base;
+    return aerialLayer() ?? base;
+  }
 
   static const attribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© CC BY 4.0 LINZ');
   static final nzCentre = const LatLng(-41.0, 173.5);
 
   /// LINZ's sea colour, behind tiles that do not exist (open ocean).
   static const sea = Color(0xFFD2E6F1);
+}
+
+/// Map or Aerial, top right of a map (both free from LINZ).
+class BackgroundSwitch extends StatelessWidget {
+  final bool aerial;
+  final ValueChanged<bool> onChanged;
+  const BackgroundSwitch({super.key, required this.aerial, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.topRight,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.sm),
+          child: Material(
+            color: Colors.white,
+            elevation: 1,
+            borderRadius: BorderRadius.circular(Radii.sm),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              for (final (v, label) in [(false, 'Map'), (true, 'Aerial')])
+                InkWell(
+                  key: ValueKey('background-${v ? 'aerial' : 'map'}'),
+                  onTap: () => onChanged(v),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.xs),
+                    color: aerial == v ? Neutral.tint : null,
+                    child: Text(label, style: TextStyle(fontWeight: aerial == v ? FontWeight.w700 : FontWeight.w400, color: Neutral.strong, fontSize: 13)),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
 }
 
 /// The tile licence's credit, bottom right of every map; one line that
@@ -95,6 +147,10 @@ class _PlaceDialogState extends State<_PlaceDialog> {
   LatLng? _centre;
   bool _moved = false;
   double _zoom = 5;
+
+  /// Aerial photos make the exact spot clear: the dialog opens on them once
+  /// the LINZ key gives street-level tiles.
+  bool _aerial = MapTiles.hasKey;
   String? _region;
   bool _saving = false;
   String? _error;
@@ -212,7 +268,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
     final t = Theme.of(context).textTheme;
     final start = _centre ?? MapTiles.nzCentre;
     final zoom = _centre == null ? 5.0 : 16.0;
-    final tiles = MapTiles.layer();
+    final tiles = MapTiles.background(_aerial);
     final note = _looking
         ? 'Looking the address up…'
         : _lookupOff
@@ -273,6 +329,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                     children: [
                       ?tiles,
                       const MapAttribution(),
+                      BackgroundSwitch(aerial: _aerial, onChanged: (v) => setState(() => _aerial = v)),
                     ],
                   ),
                   // The pin stays in the middle; the map moves under it.
