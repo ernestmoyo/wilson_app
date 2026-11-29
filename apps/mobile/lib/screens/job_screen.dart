@@ -1484,6 +1484,32 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             ]),
           KeyValueRow('Retain records until', _d(j.retainUntil)),
           if (j.certificateIssuedBy != null) KeyValueRow('Issued by', j.certificateIssuedBy!),
+          // Renewals as booked work (Phase 5): start it from here, or open the one under way.
+          if (c.decision != 'refused' && CurrentUser.canRecord) ...[
+            const SizedBox(height: Space.sm),
+            Wrap(spacing: Space.sm, runSpacing: Space.xs, children: [
+              if (j.renewalJobId != null)
+                OutlinedButton.icon(
+                  key: const ValueKey('renewal-open'),
+                  icon: const Icon(Icons.event_repeat, size: 18),
+                  label: Text('Renewal under way: job ${j.renewalJobId}'),
+                  onPressed: () => context.go('/jobs/${j.renewalJobId}'),
+                )
+              else
+                OutlinedButton.icon(
+                  key: const ValueKey('renewal-start'),
+                  icon: const Icon(Icons.event_repeat, size: 18),
+                  label: const Text('Start renewal'),
+                  onPressed: _busy ? null : _startRenewal,
+                ),
+              TextButton.icon(
+                key: const ValueKey('renewal-email'),
+                icon: const Icon(Icons.mail_outline, size: 18),
+                label: const Text('Draft renewal email'),
+                onPressed: () => openExternalDocument(renewalEmail(j, c)),
+              ),
+            ]),
+          ],
           // At stage 7 the send is the Next step; afterwards it lives here.
           if (CurrentUser.canDecide && j.stage != 'certificate_issued') ...[
             const SizedBox(height: Space.md),
@@ -1492,6 +1518,25 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
         ],
       ]),
     );
+  }
+
+  /// A new job for the renewal: same client, place, class and scope, its own
+  /// location with the substances copied (the server's /renew), then open it.
+  Future<void> _startRenewal() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await api.postJson('/api/jobs/${widget.jobId}/renew', const {}) as Map<String, dynamic>;
+      if (!mounted) return;
+      showDone(context, r['existing'] == true ? 'A renewal is already under way' : 'Renewal started');
+      context.go('/jobs/${r['jobId']}');
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   /// Record the day the certificate went into WorkSafe's register (or the
@@ -2022,4 +2067,23 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     );
     return ok == true ? c.text.trim() : null;
   }
+}
+
+/// The renewal email, drafted in the user's own mail app; nothing is sent by
+/// the system (Phase 5). Addressed to the site contact when there is one.
+Uri renewalEmail(JobRecord j, JobCertificate c) {
+  String d(DateTime? x) => x == null ? '' : '${x.day} ${const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][x.month - 1]} ${x.year}';
+  final where = [j.locationName, j.address].whereType<String>().where((s) => s.isNotEmpty).join(', ');
+  final body = 'Kia ora,\n\n'
+      'The compliance certificate${c.certificateNumber == null ? '' : ' ${c.certificateNumber}'} for $where'
+      '${c.expiryDate == null ? '' : ' expires on ${d(c.expiryDate)}'}.\n\n'
+      'To keep the site certified, we should book the renewal inspection before then. '
+      'Please reply with a few days that suit, and let us know of any changes at the site '
+      '(substances, quantities, storage or people).\n\n'
+      'Ngā mihi,\n';
+  return Uri(
+    scheme: 'mailto',
+    path: j.managerEmail ?? '',
+    query: 'subject=${Uri.encodeComponent('Certificate renewal: $where')}&body=${Uri.encodeComponent(body)}',
+  );
 }

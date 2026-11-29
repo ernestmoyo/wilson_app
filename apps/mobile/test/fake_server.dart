@@ -125,6 +125,10 @@ class FakeServer {
   };
   final List<String?> insightsQueries = [];
 
+  /// Renewals (Phase 5): starts asked for, and the renewal under way.
+  int renewCalls = 0;
+  int? renewalJobId;
+
   /// The maximum quantities job 7 must state (quantity limits); null: none.
   Map<String, dynamic>? quantities;
 
@@ -228,6 +232,7 @@ class FakeServer {
         'conditions': conditions,
         'holderAuthorisationNumber': 'TST100250',
         if (quantities != null) 'quantities': quantities,
+        if (renewalJobId != null) 'renewalJobId': renewalJobId,
       };
 
   String get _signedInName => switch (role) {
@@ -635,6 +640,10 @@ class FakeServer {
           return http.Response(jsonEncode({'enabled': geocodeEnabled, if (geocodeFailed) 'failed': true, 'candidates': geocodeEnabled ? geocodeCandidates : []}), 200);
         }
         if (path == '/api/sheet-sets') return http.Response(jsonEncode(sheetSets()), 200);
+        if (path == '/api/jobs/7/renew' && req.method == 'POST') {
+          renewCalls++;
+          return http.Response(jsonEncode({'jobId': 7, 'existing': false}), 201);
+        }
         if (path == '/api/jobs/7/send') {
           final b = jsonDecode(req.body) as Map<String, dynamic>;
           sent.add(b);

@@ -322,3 +322,25 @@ The owner asked: "How can this system help us to know what to do next and also h
 | Map | Mouse-wheel zoom off (zoom buttons and pinch instead), so the page scrolls (G1); sea-coloured background (G2); open by default on a wide screen when tiles are set up, the list first on a phone (G3). |
 
 **Step back.** Nothing is written; every change is a read or a view. Showing the map by default sends the viewport to LINZ (a government service the owner chose) on each board visit on a wide screen; on a phone it stays a list.
+
+## Phase 5 built: renewals as booked work (29 Nov)
+
+- **Start renewal** on the job page (a certificate that is not a refusal): `POST /api/jobs/:id/renew` makes the new job under the same client, address, location name, class and scope, with **its own location and the substances copied** (adviser round 3, 15: the issued certificate keeps reading its own), linked by `job.renews_certificate_id` (migration 021, additive). Once per certificate: a second press opens the renewal under way. The declared maximum quantities are confirmed again, not carried over.
+- **Needs attention:** a renewal under way answers the "start the renewal" reminder.
+- **Draft renewal email:** opens the user's own mail app, to the site contact, naming the certificate, place and expiry; the system sends nothing.
+- Not yet: renewals won/lost and lost reasons (Bryan's pick lists, question 3 of Phases 5–6).
+
+Tests: `apps/server/test/renew.test.mjs` (7), `apps/mobile/test/renewal_test.dart` (4).
+
+## Phases (updated 29 Nov, evening)
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Overview | built |
+| 2, 2b | Map, LINZ tiles, figures and stages focus the map | built |
+| 3 | WorkSafe register (15 working days, record, remind, count) | built |
+| 4 | Hours and revenue | waits on Bryan |
+| 5 | Renewals: start, email; won/lost later | built (first part) |
+| 6 | Uncovered classes, offers, lead source | waits on Bryan |
+| Quantity limits | Stop over the authorisation | built; four questions for Bryan |
+| Deploy | Migrations 020–022 apply on the first cold start | owner's word |

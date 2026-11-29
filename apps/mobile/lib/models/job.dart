@@ -355,6 +355,11 @@ class JobRecord {
   /// from an older server.
   final int? itemsInScope;
 
+  /// Renewals (Phase 5): the certificate this job renews, and the renewal
+  /// under way for this job's own certificate.
+  final int? renewsCertificateId;
+  final int? renewalJobId;
+
   /// The sheets the inspection was opened on (null before it opens).
   final List<String>? templateCodes;
   final List<JobFinding> findings;
@@ -418,6 +423,8 @@ class JobRecord {
     this.quantityFields = const [],
     this.inspectionId,
     this.itemsInScope,
+    this.renewsCertificateId,
+    this.renewalJobId,
     this.templateCodes,
     this.findings = const [],
     this.correctiveActions = const [],
@@ -492,6 +499,8 @@ class JobRecord {
       ],
       inspectionId: inspections.isEmpty ? null : _int((inspections.first as Map)['id']),
       itemsInScope: j['itemsInScope'] == null ? null : _int(j['itemsInScope']),
+      renewsCertificateId: j['renewsCertificateId'] == null ? null : _int(j['renewsCertificateId']),
+      renewalJobId: j['renewalJobId'] == null ? null : _int(j['renewalJobId']),
       templateCodes: (() {
         final ins = (j['inspections'] as List?) ?? const [];
         final codes = ins.isEmpty ? null : (ins.first as Map)['template_codes'] as List?;
