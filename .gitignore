@@ -91,3 +91,13 @@ packages/checksheets/data/certificates/*/certificate.html
 # Brand assets (Assure Safety letterhead + logo) — committed on purpose.
 !packages/checksheets/brand/**
 !apps/mobile/assets/**
+
+# Third-party training guide (c) Vertical Horizonz: extract and close digest stay local
+docs/20261125/training-guide.txt
+docs/20261125/GUIDE_DIGEST.md
+
+# Stray local Python install (pip into repo root) and agent worktrees
+/Lib/
+/Scripts/
+/share/
+.claude/worktrees/
