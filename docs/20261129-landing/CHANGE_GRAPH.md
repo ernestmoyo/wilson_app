@@ -271,3 +271,30 @@ The owner asked: "How can this system help us to know what to do next and also h
 3. How do new clients find you (list the options), and what reasons should we offer when work is lost?
 
 **Question for the owner:** the address lookup must identify the app to OpenStreetMap. What name and contact email should it send (e.g. "Assure Safety Field, admin@…")? Until then, sites are placed by hand.
+
+## Built: Phase 2 (29 Nov) and adviser round 4 (on the diff)
+
+**Seen in the browser (local preview, invented data):** OpenStreetMap's public tile server **refuses this app** ("Access blocked", 403). The map background is therefore off unless a provider is set at build time (`--dart-define=MAP_TILE_URL=…`, `MAP_ATTRIBUTION`); without one, the map says "Map background not set up yet". The region list, the not-placed list and the pins work regardless.
+
+| # | Point | Done |
+|---|---|---|
+| 1 must | Address key in JS (`trim()` strips newlines/tabs) vs SQL (`trim()` spaces only): a placement could be recorded and never show | The key is computed in SQL inside the event. Test: an address with a trailing newline. |
+| 2 must | A device clock ahead could lock the pin | `placed_at = LEAST(occurredAt, now())`. Test. |
+| 3 must | Offline, the dialog claimed success | If the event is still queued: "Saved on this device. It will be sent when you are back online." Test. |
+| 4 must | Hand placement could save at country zoom | Save needs zoom ≥ 14 when placing by hand, with a hint. Test. |
+| 5 | A refusal stayed red after a later certificate at the place | Superseded refusals are not red. Test. |
+| 6 | Blank addresses grouped into one pin | Off the map; `site.place` refuses a blank address. |
+| 7 | State rules under-tested | Tests: overdue red, lapsed amber, renewal under way blue, closed refusal not red, worst of two locations. |
+| 8 | Lookup client untested | Unit test with a stub: only the address goes out, NZ only, regions named, cached, a 403 is a failure. |
+| 9 | Provider failure read as "not found" | `failed: true`; the dialog says it could not be looked up. Test. |
+| 10 | Lookup queue unbounded | At most 3 waiting, then "busy"; cache capped at 500. |
+| 11 | Pins without a region | A region is required to save. |
+| 12 | Two cold starts racing 020 | `migrate()` retries once on a duplicate-object error (23505, 42P07, 42710). |
+| 13–16 | Empty map under a filter; fit after placing; Chathams stretch the view; Open job opened the wrong job; provenance on moving | All done. |
+| 3 (round 3) | `placed: false` (a newer placement already stored) is not surfaced in the dialog | **Open, minor:** rare (two people placing one site); the map shows the newer one after reload. |
+
+**Results:** 25 server suites green (places: 21 steps). Flutter 246 tests green. Analyze: only the existing info. The deploy bundle (`apps/server/public`) is unchanged; preview builds went to the scratchpad.
+
+**Waiting on the owner before the map is useful live:**
+1. **Map background:** OpenStreetMap's free tiles refuse the app. Options: LINZ Basemaps (NZ government, free, needs an API key from basemaps.linz.govt.nz) or a paid provider (MapTiler, Mapbox, Stadia). Recommended: LINZ.
+2. **Address lookup identity:** Nominatim needs the app named with a contact, e.g. "Assure Safety Field (admin@…)", set as `GEOCODER_USER_AGENT` on Vercel. Until both are set, sites can be listed by region only once placed, and placing by hand needs a map background.

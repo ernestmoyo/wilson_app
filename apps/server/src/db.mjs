@@ -123,7 +123,17 @@ export async function migrate(db) {
   const applied = [];
   for (const f of readdirSync(migrationsDir()).filter((x) => x.endsWith('.sql')).sort()) {
     if (done.has(f)) continue;
-    await db.exec(readFileSync(join(migrationsDir(), f), 'utf8'));
+    const sql = readFileSync(join(migrationsDir(), f), 'utf8');
+    try {
+      await db.exec(sql);
+    } catch (e) {
+      // Two cold starts racing on a re-runnable migration (CREATE ... IF NOT
+      // EXISTS): the loser sees a duplicate (23505 on pg_type, 42P07, 42710).
+      // The other instance created it; run it once more, which now passes.
+      if (!['23505', '42P07', '42710'].includes(e?.code)) throw e;
+      await new Promise((r) => setTimeout(r, 200));
+      await db.exec(sql);
+    }
     await db.query(`INSERT INTO schema_migration (name) VALUES ($1) ON CONFLICT DO NOTHING`, [f]);
     applied.push(f);
   }

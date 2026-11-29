@@ -156,6 +156,7 @@ class FakeServer {
     {'lat': -37.0021, 'lon': 174.8943, 'region': 'Auckland', 'label': '2 Sterling Avenue, Manurewa East, Auckland'},
   ];
   bool geocodeEnabled = true;
+  bool geocodeFailed = false;
   int geocodeStatus = 200;
   final List<Map<String, dynamic>> geocodeRequests = [];
   /// 200: every board test runs with the Overview on the page, as users see it
@@ -620,7 +621,7 @@ class FakeServer {
         if (path == '/api/geocode' && req.method == 'POST') {
           geocodeRequests.add(jsonDecode(req.body) as Map<String, dynamic>);
           if (geocodeStatus != 200) return http.Response('{"error":"down"}', geocodeStatus);
-          return http.Response(jsonEncode({'enabled': geocodeEnabled, 'candidates': geocodeEnabled ? geocodeCandidates : []}), 200);
+          return http.Response(jsonEncode({'enabled': geocodeEnabled, if (geocodeFailed) 'failed': true, 'candidates': geocodeEnabled ? geocodeCandidates : []}), 200);
         }
         if (path == '/api/sheet-sets') return http.Response(jsonEncode(sheetSets()), 200);
         if (path == '/api/jobs/7/send') {

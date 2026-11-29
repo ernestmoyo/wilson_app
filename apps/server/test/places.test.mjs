@@ -233,6 +233,98 @@ await step('states: refused or overdue is red, renewal due amber, in progress bl
   const amber = await mkState('Amber', async (j) => { await stage(j, 'monitoring'); await cert(j, 'granted', new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10)); });
   const red = await mkState('Red', async (j) => { await stage(j, 'monitoring'); await cert(j, 'refused', null); });
   expect(green === 'in_force' && amber === 'renewal_due' && red === 'attention', `green ${green}, amber ${amber}, red ${red}`);
+
+  // Adviser round 4, 7: the rest of the state rules.
+  const day = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const lapsed = await mkState('Lapsed', async (j) => { await stage(j, 'monitoring'); await cert(j, 'granted', day(-5)); });
+  expect(lapsed === 'renewal_due', `lapsed ${lapsed}`);
+  const overdue = await mkState('Overdue', async (j) => {
+    const i = await raw(`INSERT INTO inspection (job_id, hs_location_id, certifier_id, inspected_at, equipment_used)
+                         VALUES ($1, $2, 1, now(), 'iPad') RETURNING id`, [j.jobId, j.hsLocationId]);
+    const f = await raw(`INSERT INTO finding (inspection_id, item_id, status, failure_reason)
+                         VALUES ($1, (SELECT id FROM checksheet_item LIMIT 1), 'non_compliant', 'no signage') RETURNING id`, [i.rows[0].id]);
+    await raw(`INSERT INTO corrective_action (finding_id, severity, description, due_date) VALUES ($1, 'minor', 'Fit signage', current_date - 3)`, [f.rows[0].id]);
+  });
+  expect(overdue === 'attention', `overdue ${overdue}`);
+  const closedRefusal = await mkState('Closed refusal', async (j) => { await stage(j, 'closed'); await cert(j, 'refused', null); });
+  expect(closedRefusal !== 'attention', `a closed refused job is history: ${closedRefusal}`);
+
+  // Due, with the renewal already under way at the same place: in hand, so blue.
+  const due = await newJob(`Map Due ${tag} Limited`, { address: `Due Street ${tag}` });
+  await stage(due, 'monitoring');
+  await cert(due, 'granted', day(30));
+  await newJob(`Map Due ${tag} Limited`, { clientId: due.clientId, address: `Due Street ${tag}` });
+  const dp = pinFor(await places(), due.clientId);
+  expect(dp.length === 1 && dp[0].state === 'in_progress', `renewal under way: ${JSON.stringify(dp.map((x) => x.state))}`);
+
+  // A refusal followed by a granted certificate at the same place: superseded, not red.
+  const sup = await newJob(`Map Super ${tag} Limited`, { address: `Super Street ${tag}` });
+  await stage(sup, 'monitoring');
+  await raw(`INSERT INTO certificate (job_id, certificate_number, decision, issue_date, in_force_date, issued_to, applies_to, certifier_id, requirements_not_met)
+             VALUES ($1, $2, 'refused', current_date - 40, current_date - 40, 'Site manager', 'Store', 1, ARRAY['Signage'])`, [sup.jobId, `TST100250-2026-R${sup.jobId}`]);
+  const sup2 = await newJob(`Map Super ${tag} Limited`, { clientId: sup.clientId, address: `Super Street ${tag}` });
+  await stage(sup2, 'monitoring');
+  await cert(sup2, 'granted', '2099-01-01');
+  const sp = pinFor(await places(), sup.clientId)[0];
+  expect(sp.state === 'in_force', `superseded refusal: ${sp.state}`);
+
+  // Two locations at one address: the pin takes the worst.
+  const two = await newJob(`Map Two ${tag} Limited`, { address: `Two Street ${tag}`, location: 'Store A' });
+  await stage(two, 'monitoring');
+  await cert(two, 'granted', '2099-01-01');
+  const twoB = await newJob(`Map Two ${tag} Limited`, { clientId: two.clientId, address: `Two Street ${tag}`, location: 'Store B' });
+  await stage(twoB, 'monitoring');
+  await cert(twoB, 'refused', null);
+  const tp = pinFor(await places(), two.clientId)[0];
+  expect(tp.state === 'attention' && tp.locations.length === 2, `worst of two: ${JSON.stringify(tp)}`);
+  const b = tp.locations.find((l) => l.name === 'Store B');
+  expect(b.jobId === twoB.jobId, 'Open job opens the job carrying the state');
+});
+
+await step('an address with a trailing newline places and shows (one key, computed in SQL)', async () => {
+  const n = await newJob(`Map Newline ${tag} Limited`, { address: `7 Tab Road ${tag}\n` });
+  const r = await place(n.siteId);
+  expect(r.body.applied[0]?.result?.placed === true, JSON.stringify(r.body));
+  const p = pinFor(await places(), n.clientId)[0];
+  expect(p.place?.lat === -36.9, `pin ${JSON.stringify(p)}`);
+  const j = await api.get(`/api/jobs/${n.jobId}`).set(as(BRYAN));
+  expect(j.body.location.place?.lat === -36.9, 'job page');
+});
+
+await step('a device clock running ahead cannot lock the pin', async () => {
+  const c = await newJob(`Map Clock ${tag} Limited`, { address: `Clock Road ${tag}` });
+  await place(c.siteId, {}, BRYAN, new Date(Date.now() + 30 * 86400e3).toISOString());
+  const r = await place(c.siteId, { lat: -37.2, source: 'adjusted' });
+  expect(r.body.applied[0]?.result?.placed === true, JSON.stringify(r.body));
+  expect(pinFor(await places(), c.clientId)[0].place.lat === -37.2, 'correction kept');
+});
+
+await step('geocode: a provider failure says failed, not "not found"', async () => {
+  const broken = request(buildApp(db, { geocoder: async () => { throw new Error('down'); } }));
+  const r = await broken.post('/api/geocode').set(as(BRYAN)).send({ siteId: a.siteId });
+  expect(r.status === 200 && r.body.failed === true && r.body.candidates.length === 0, JSON.stringify(r.body));
+});
+
+await step('nominatimGeocoder: only the address goes out, NZ only, regions named, failures thrown, cached', async () => {
+  const { nominatimGeocoder } = await import('../src/places.mjs');
+  expect(nominatimGeocoder({ userAgent: '' }) === null, 'off without a User-Agent');
+  const calls = [];
+  const ok = (rows) => async (url, opts) => { calls.push({ url, ua: opts.headers['User-Agent'] }); return { ok: true, json: async () => rows }; };
+  const g = nominatimGeocoder({ userAgent: 'Test App (test@example.invalid)', url: 'https://geo.invalid/search', fetchImpl: ok([
+    { lat: '-36.85', lon: '174.76', display_name: '1 Queen Street, Auckland', address: { state: 'Auckland' } },
+    { lat: '51.5', lon: '-0.1', display_name: 'London', address: { state: 'England' } },
+    { lat: '-41.29', lon: '174.78', display_name: 'Wellington', address: { state: 'Wellington Region' } },
+  ]) });
+  const out = await g('1 Queen Street');
+  expect(out.length === 2 && out[0].region === 'Auckland' && out[1].region === 'Wellington', JSON.stringify(out));
+  const u = new URL(calls[0].url);
+  expect(u.searchParams.get('q') === '1 Queen Street' && u.searchParams.get('countrycodes') === 'nz' && calls[0].ua.startsWith('Test App'), calls[0].url);
+  await g(' 1 QUEEN STREET ');
+  expect(calls.length === 1, 'cached by address key');
+  const bad = nominatimGeocoder({ userAgent: 'x', fetchImpl: async () => ({ ok: false, status: 403 }) });
+  let threw = false;
+  try { await bad('2 Somewhere'); } catch { threw = true; }
+  expect(threw, 'a 403 is a failure, not "not found"');
 });
 
 console.log(`\n${pass} passed, ${problems.length} failed`);

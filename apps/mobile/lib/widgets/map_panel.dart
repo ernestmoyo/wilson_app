@@ -101,7 +101,8 @@ class _MapPanelState extends State<MapPanel> {
         const SizedBox(height: Space.md),
         LayoutBuilder(builder: (context, box) {
           final regions = _regions(placed, unplaced);
-          if (!_showMap) return regions;
+          // Nothing placed under this filter: no empty map (adviser round 4, 13).
+          if (!_showMap || placed.isEmpty) return regions;
           final map = _map(placed);
           if (box.maxWidth < 720) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [map, const SizedBox(height: Space.md), regions]);
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -208,8 +209,11 @@ class _MapPanelState extends State<MapPanel> {
     }
 
     final points = [for (final p in placed) (p, at(p.position!))];
-    final lats = points.map((x) => x.$2.latitude), lons = points.map((x) => x.$2.longitude);
-    final bounds = points.length < 2
+    // Fit the mainland: the Chatham Islands (west of -180) would stretch the
+    // view round the world (adviser round 4, 14).
+    final fit = points.where((x) => x.$2.longitude > 0).toList();
+    final lats = fit.map((x) => x.$2.latitude), lons = fit.map((x) => x.$2.longitude);
+    final bounds = fit.length < 2
         ? null
         : LatLngBounds(LatLng(lats.reduce((a, b) => a < b ? a : b), lons.reduce((a, b) => a < b ? a : b)),
             LatLng(lats.reduce((a, b) => a > b ? a : b), lons.reduce((a, b) => a > b ? a : b)));
@@ -220,6 +224,8 @@ class _MapPanelState extends State<MapPanel> {
         key: const ValueKey('map'),
         height: 360,
         child: FlutterMap(
+          // A new pin refits the view.
+          key: ValueKey('map-fit-${points.length}'),
           options: MapOptions(
             initialCenter: points.length == 1 ? points.first.$2 : MapTiles.nzCentre,
             initialZoom: points.length == 1 ? 12 : 5,

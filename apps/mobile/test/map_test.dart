@@ -77,23 +77,45 @@ void main() {
     expect(inKey('region-Auckland', find.text('1 site')), findsOneWidget);
   });
 
-  testWidgets('lookup switched off: said so, and Save waits until the map is moved', (t) async {
+  testWidgets('lookup switched off: said so; a hand placement needs the region and the map zoomed in', (t) async {
     final s = FakeServer()
       ..stage = 'site_inspection'
       ..geocodeEnabled = false;
     await open(t, server: s);
     await tapKey(t, 'place-1');
     expect(find.textContaining('Address lookup is not switched on'), findsOneWidget);
-    expect(t.widget<FilledButton>(find.byKey(const ValueKey('place-save'))).onPressed, isNull);
-    // Placing by hand: drag the map under the pin.
+    Finder save() => find.byKey(const ValueKey('place-save'));
+    expect(t.widget<FilledButton>(save()).onPressed, isNull);
+    expect(find.text('Pick the region to save.'), findsOneWidget);
+    // Moved at country zoom: still no Save, and the hint says why (adviser round 4, 4).
     await t.drag(find.byKey(const ValueKey('place-map')), const Offset(-60, 40));
     await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const ValueKey('place-save'))).onPressed, isNotNull);
+    expect(find.text('Zoom in on the site to place the pin.'), findsOneWidget);
+    expect(t.widget<FilledButton>(save()).onPressed, isNull);
+    expect(s.events.where((x) => x['type'] == 'site.place'), isEmpty);
+  });
+
+  testWidgets('a provider failure reads as a failure, not "not found"', (t) async {
+    final s = FakeServer()..stage = 'site_inspection';
+    s.geocodeCandidates = [];
+    s.geocodeFailed = true;
+    await open(t, server: s);
+    await tapKey(t, 'place-1');
+    expect(find.textContaining('could not be looked up'), findsOneWidget);
+    expect(find.textContaining('was not found'), findsNothing);
+  });
+
+  testWidgets('offline: the placement is kept on the device and said so', (t) async {
+    final s = FakeServer()
+      ..stage = 'site_inspection'
+      ..syncOffline = true;
+    await open(t, server: s);
+    await tapKey(t, 'place-1');
     await t.tap(find.byKey(const ValueKey('place-save')));
-    await t.pumpAndSettle();
-    final p = s.events.lastWhere((x) => x['type'] == 'site.place')['payload'] as Map;
-    expect(p['source'], 'hand');
-    expect(p['region'], isNull);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.textContaining('Saved on this device'), findsOneWidget);
+    expect(find.byKey(const ValueKey('place-dialog')), findsNothing);
   });
 
   testWidgets('lookup fails (no connection): placing by hand is still offered', (t) async {

@@ -1637,14 +1637,18 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                j.client_id || '|' || ${addressKeySql('s.address')} || '|' || lower(trim(COALESCE(l.name, ''))) AS place
         FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL
         JOIN hs_location l ON l.id = j.hs_location_id JOIN site s ON s.id = l.site_id
-        WHERE (j.class_key IS NULL OR j.class_key = ANY($2::text[])) AND ($1::text IS NULL OR j.class_key = $1)),
+        WHERE (j.class_key IS NULL OR j.class_key = ANY($2::text[])) AND ($1::text IS NULL OR j.class_key = $1)
+          -- A site with no address cannot be placed (adviser round 4, 6).
+          AND trim(COALESCE(s.address, '')) <> ''),
       lc AS (
-        SELECT DISTINCT ON (b.place) b.place, c.expiry_date
+        SELECT DISTINCT ON (b.place) b.place, c.expiry_date, c.issue_date
         FROM certificate c JOIN b ON b.id = c.job_id WHERE c.decision <> 'refused'
         ORDER BY b.place, c.issue_date DESC, c.id DESC)
       SELECT b.id AS "jobId", b.stage, b.class_key AS "classKey", b.client_id AS "clientId", b.client_name AS "clientName",
              b.site_id AS "siteId", b.address, b.location, b.akey, b.place,
-             EXISTS (SELECT 1 FROM certificate rc WHERE rc.job_id = b.id AND rc.decision = 'refused') AS refused,
+             -- A refusal stops counting once the place holds a later certificate (adviser round 4, 5).
+             EXISTS (SELECT 1 FROM certificate rc WHERE rc.job_id = b.id AND rc.decision = 'refused'
+                       AND (lc.issue_date IS NULL OR lc.issue_date < rc.issue_date)) AS refused,
              EXISTS (SELECT 1 FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
                      JOIN inspection i ON i.id = f.inspection_id
                      WHERE i.job_id = b.id AND ca.status <> 'verified' AND ca.due_date < ${TODAY}) AS overdue,
@@ -1680,7 +1684,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       g.jobs.push({ jobId: Number(x.jobId), location: x.location, stage: x.stage, classKey: x.classKey, state });
       const lk = String(x.location ?? '').trim().toLowerCase();
       const prev = g.locations.get(lk);
-      g.locations.set(lk, { name: x.location, state: prev ? worst([prev.state, state]) : state, jobId: Number(x.jobId), stage: x.stage });
+      // The job carrying the worst state is the one Open job opens (adviser round 4, 15); on a tie, the newest.
+      if (!prev || STATE_RANK[state] >= STATE_RANK[prev.state]) g.locations.set(lk, { name: x.location, state, jobId: Number(x.jobId), stage: x.stage });
       groups.set(key, g);
     }
     const places = [...groups.values()].map(({ locations, ...g }) => {
@@ -1704,8 +1709,13 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     const s = await db.query(`SELECT s.address FROM site s JOIN client c ON c.id = s.client_id AND c.archived_at IS NULL WHERE s.id = $1`, [id]);
     if (!s.rows.length) return res.status(404).json({ error: 'site not found' });
     if (!geocoder) return res.json({ enabled: false, candidates: [] });
-    const candidates = await geocoder(s.rows[0].address).catch(() => []);
-    res.json({ enabled: true, candidates: (candidates ?? []).slice(0, 3), attribution: '© OpenStreetMap contributors' });
+    // A provider failure is not "address not found" (adviser round 4, 9).
+    try {
+      const candidates = await geocoder(s.rows[0].address);
+      res.json({ enabled: true, candidates: (candidates ?? []).slice(0, 3), attribution: '© OpenStreetMap contributors' });
+    } catch {
+      res.json({ enabled: true, failed: true, candidates: [] });
+    }
   }));
 
   // ── the non-compliance report: what goes to the client after the visit ──

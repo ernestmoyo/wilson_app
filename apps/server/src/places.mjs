@@ -48,30 +48,35 @@ export function nominatimGeocoder({
   if (!userAgent) return null;
   const cache = new Map();
   let last = 0;
+  let waiting = 0;
   let queue = Promise.resolve();
+  /**
+   * Resolves to candidates (possibly none: not found). Rejects when the
+   * provider could not be asked or answered badly, or the queue is too long
+   * to answer in time (adviser round 4, 9 and 10): the dialog then says so.
+   */
   return (address) => {
     const key = addressKey(address);
     if (cache.has(key)) return Promise.resolve(cache.get(key));
+    if (waiting >= 3) return Promise.reject(new Error('lookup busy'));
+    waiting++;
     const run = queue.then(async () => {
       const wait = last + 1100 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       last = Date.now();
       const q = new URLSearchParams({ q: address, format: 'jsonv2', countrycodes: 'nz', addressdetails: '1', limit: '3' });
-      try {
-        const res = await fetchImpl(`${url}?${q}`, { headers: { 'User-Agent': userAgent, Accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
-        if (!res.ok) return [];
-        const rows = await res.json();
-        const out = (Array.isArray(rows) ? rows : []).map((r) => ({
-          lat: Number(r.lat), lon: Number(r.lon),
-          region: normaliseRegion(r.address?.state ?? r.address?.region),
-          label: String(r.display_name ?? ''),
-        })).filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon) && inNz(c.lat, c.lon));
-        cache.set(key, out);
-        return out;
-      } catch {
-        return [];
-      }
-    });
+      const res = await fetchImpl(`${url}?${q}`, { headers: { 'User-Agent': userAgent, Accept: 'application/json' }, signal: AbortSignal.timeout(5000) });
+      if (!res.ok) throw new Error(`lookup answered ${res.status}`);
+      const rows = await res.json();
+      const out = (Array.isArray(rows) ? rows : []).map((r) => ({
+        lat: Number(r.lat), lon: Number(r.lon),
+        region: normaliseRegion(r.address?.state ?? r.address?.region),
+        label: String(r.display_name ?? ''),
+      })).filter((c) => Number.isFinite(c.lat) && Number.isFinite(c.lon) && inNz(c.lat, c.lon));
+      if (cache.size >= 500) cache.delete(cache.keys().next().value);
+      cache.set(key, out);
+      return out;
+    }).finally(() => { waiting--; });
     queue = run.catch(() => {});
     return run;
   };

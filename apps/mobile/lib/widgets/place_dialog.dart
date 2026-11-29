@@ -8,14 +8,18 @@ import '../sync/sync_service.dart';
 import '../theme.dart';
 
 /// The map's tiles, in one place (adviser round 3, 12). OpenStreetMap's
-/// public tiles, with the app named; set to null in tests (no network).
+/// public tile server refuses this app (seen in the browser, 29 Nov: "Access
+/// blocked", 403), so the background comes from a provider the owner sets up
+/// at build time: `--dart-define=MAP_TILE_URL=https://…/{z}/{x}/{y}…` and
+/// `MAP_ATTRIBUTION`. Without one, pins sit on a plain background and the
+/// map says so. Null in tests (no network).
 class MapTiles {
-  static Widget? Function() layer = () => TileLayer(
-        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        userAgentPackageName: 'nz.co.assuresafety.field',
-      );
+  static const url = String.fromEnvironment('MAP_TILE_URL');
+  static Widget? Function() layer = () => url.isEmpty
+      ? null
+      : TileLayer(urlTemplate: url, userAgentPackageName: 'nz.co.assuresafety.field');
 
-  static const attribution = '© OpenStreetMap contributors';
+  static const attribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© OpenStreetMap contributors');
   static final nzCentre = const LatLng(-41.0, 173.5);
 }
 
@@ -31,7 +35,7 @@ class MapAttribution extends StatelessWidget {
           margin: const EdgeInsets.all(4),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           color: const Color(0xCCFFFFFF),
-          child: Text(MapTiles.attribution,
+          child: Text(MapTiles.url.isEmpty ? 'Map background not set up yet' : MapTiles.attribution,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Neutral.body)),
         ),
       );
@@ -84,6 +88,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
   _Candidate? _picked;
   LatLng? _centre;
   bool _moved = false;
+  double _zoom = 5;
   String? _region;
   bool _saving = false;
   String? _error;
@@ -95,6 +100,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
     if (c != null) {
       _centre = LatLng(c.lat, c.lon);
       _region = c.region;
+      _zoom = 16;
     }
     _lookup();
   }
@@ -110,6 +116,8 @@ class _PlaceDialogState extends State<_PlaceDialog> {
       setState(() {
         _looking = false;
         _lookupOff = j['enabled'] == false;
+        // The provider failed: not the same as "not found" (adviser round 4, 9).
+        _lookupFailed = j['failed'] == true;
         _found = found;
       });
       // Already placed: keep it where it is; the lookup is offered, not forced.
@@ -136,11 +144,24 @@ class _PlaceDialogState extends State<_PlaceDialog> {
     } catch (_) {/* the map is not built yet; it opens on the centre */}
   }
 
-  String get _source => _picked == null ? 'hand' : (_moved ? 'adjusted' : 'lookup');
+  /// How the position was arrived at. Moving a looked-up pin keeps that it
+  /// started from the lookup (adviser round 4, 16).
+  String get _source {
+    final c = widget.current;
+    if (_picked != null) return _moved ? 'adjusted' : 'lookup';
+    if (c != null) return !_moved ? c.source : (c.source == 'hand' ? 'hand' : 'adjusted');
+    return 'hand';
+  }
 
-  /// Something to save: a looked-up spot, a spot moved to by hand, or a
-  /// placement being re-saved with a new region.
-  bool get _canSave => !_saving && _centre != null && (_picked != null || _moved || widget.current != null);
+  /// Placing by hand needs the map zoomed in on the site: a pin dropped at
+  /// country zoom lands kilometres out (adviser round 4, 4).
+  bool get _needsZoom => _picked == null && _moved && _zoom < 14;
+
+  /// Something to save: a looked-up spot, a spot moved to by hand (zoomed
+  /// in), or a placement being re-saved; always with a region (adviser
+  /// round 4, 11: otherwise every pin lands under "Region not recorded").
+  bool get _canSave =>
+      !_saving && _centre != null && _region != null && !_needsZoom && (_picked != null || _moved || widget.current != null);
 
   Future<void> _save() async {
     final at = _centre!;
@@ -153,9 +174,18 @@ class _PlaceDialogState extends State<_PlaceDialog> {
       'lat': double.parse(at.latitude.toStringAsFixed(6)),
       'lon': double.parse(at.longitude.toStringAsFixed(6)),
       'region': _region,
-      'source': widget.current != null && _picked == null ? (_moved ? 'hand' : widget.current!.source) : _source,
+      'source': _source,
     });
     await widget.sync.flush();
+    // Offline: kept on this device and sent later; say so rather than claim
+    // it is on the map (adviser round 4, 3).
+    if (widget.sync.outbox.pending.any((x) => x.id == e.id)) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Saved on this device. It will be sent when you are back online.')));
+      Navigator.of(context).pop(true);
+      return;
+    }
     final refused = widget.sync.rejected.where((r) => r.id == e.id).toList();
     if (refused.isNotEmpty) {
       final o = refused.first.outcome;
@@ -223,7 +253,15 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                       backgroundColor: Neutral.canvas,
                       onPositionChanged: (camera, hasGesture) {
                         _centre = camera.center;
-                        if (hasGesture && !_moved) setState(() => _moved = true);
+                        final z = camera.zoom;
+                        if (hasGesture && (!_moved || (z >= 14) != (_zoom >= 14))) {
+                          setState(() {
+                            _moved = true;
+                            _zoom = z;
+                          });
+                        } else {
+                          _zoom = z;
+                        }
                       },
                     ),
                     children: [
@@ -254,6 +292,14 @@ class _PlaceDialogState extends State<_PlaceDialog> {
               ],
               onChanged: (v) => setState(() => _region = v),
             ),
+            if (_needsZoom || (_region == null && !_looking)) ...[
+              const SizedBox(height: Space.sm),
+              Text(
+                _needsZoom ? 'Zoom in on the site to place the pin.' : 'Pick the region to save.',
+                key: const ValueKey('place-hint'),
+                style: t.bodySmall?.copyWith(color: Tone.warn.fg),
+              ),
+            ],
             if (_error != null) ...[
               const SizedBox(height: Space.sm),
               Text(_error!, key: const ValueKey('place-error'), style: t.bodySmall?.copyWith(color: Tone.bad.fg)),

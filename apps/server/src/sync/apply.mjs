@@ -18,7 +18,7 @@ import { excludedSections, peerReviewFor, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
 import { evidenceLabel } from '../export/naming.mjs';
-import { NZ_REGIONS, addressKey, inNz } from '../places.mjs';
+import { NZ_REGIONS, addressKeySql, inNz } from '../places.mjs';
 
 /**
  * An inspection is pinned to the template revisions it was opened against
@@ -688,19 +688,24 @@ const handlers = {
     const region = p.region == null || p.region === '' ? null : String(p.region);
     if (region != null && !NZ_REGIONS.includes(region)) throw reject(`region "${region}" is not one of: ${NZ_REGIONS.join(', ')}`);
     if (!['lookup', 'adjusted', 'hand'].includes(p.source)) throw reject('source must be lookup, adjusted or hand');
+    // The key is computed in SQL, exactly as /api/places and the job page join
+    // on it (adviser round 4, 1: JS trim() also strips tabs and newlines).
     const s = await db.query(
-      `SELECT s.client_id, s.address, c.archived_at FROM site s JOIN client c ON c.id = s.client_id WHERE s.id = $1`, [p.siteId]);
+      `SELECT s.client_id, s.address, ${addressKeySql('s.address')} AS akey, c.archived_at
+       FROM site s JOIN client c ON c.id = s.client_id WHERE s.id = $1`, [p.siteId]);
     if (!s.rows.length) throw reject(`site ${p.siteId} not found`);
     if (s.rows[0].archived_at) throw reject('the client is archived: restore it before placing its sites');
+    if (!s.rows[0].akey) throw reject('the site has no address to place');
+    // A device clock running ahead must not lock the pin against later corrections (adviser round 4, 2).
     const r = await db.query(
       `INSERT INTO site_place (client_id, address_key, lat, lon, region, source, placed_address, placed_at, placed_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::timestamptz, now()), $9)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, LEAST(COALESCE($8::timestamptz, now()), now()), $9)
        ON CONFLICT (client_id, address_key) DO UPDATE
          SET lat = EXCLUDED.lat, lon = EXCLUDED.lon, region = EXCLUDED.region, source = EXCLUDED.source,
              placed_address = EXCLUDED.placed_address, placed_at = EXCLUDED.placed_at, placed_by = EXCLUDED.placed_by
          WHERE site_place.placed_at <= EXCLUDED.placed_at
        RETURNING client_id`,
-      [s.rows[0].client_id, addressKey(s.rows[0].address), lat, lon, region, p.source, s.rows[0].address, ctx.occurredAt ?? null, ctx.userId ?? null]);
+      [s.rows[0].client_id, s.rows[0].akey, lat, lon, region, p.source, s.rows[0].address, ctx.occurredAt ?? null, ctx.userId ?? null]);
     // A newer placement is already stored: recorded as applied, nothing changed.
     return { siteId: Number(p.siteId), placed: r.rows.length > 0 };
   },
