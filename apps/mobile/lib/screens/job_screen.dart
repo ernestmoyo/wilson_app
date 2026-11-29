@@ -13,6 +13,7 @@ import '../theme.dart';
 import '../widgets/brand_bar.dart';
 import '../widgets/job_context_bar.dart';
 import '../widgets/place_dialog.dart';
+import '../widgets/quantities_card.dart';
 import '../widgets/ui.dart';
 
 /// Opens a server document in the browser (see [ApiClient.documentUri]: no
@@ -692,6 +693,18 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             _interestCard(j),
             if (j.certificate == null) _certificateCard(j),
             if (j.substances.isNotEmpty) _substancesCard(j),
+            // Maximum quantities against the authorisation (Bryan, 29 Nov 2026).
+            if (j.quantityFields.isNotEmpty)
+              QuantitiesCard(
+                key: ValueKey('quantities-${j.subject.hashCode}'),
+                fields: j.quantityFields,
+                subject: j.subject,
+                locked: j.certificate != null,
+                busy: _busy,
+                onSave: CurrentUser.canRecord
+                    ? (m) => _send('job.subject.set', {'jobId': widget.jobId, 'fields': m}, done: 'Quantities saved')
+                    : null,
+              ),
             _siteCard(j),
           ],
       };

@@ -125,6 +125,9 @@ class FakeServer {
   };
   final List<String?> insightsQueries = [];
 
+  /// The maximum quantities job 7 must state (quantity limits); null: none.
+  Map<String, dynamic>? quantities;
+
   // ── the map (Phase 2) ─────────────────────────────────────────────────────
   /// Where job 7's address is on the map (null: not placed).
   Map<String, dynamic>? sitePlace;
@@ -224,6 +227,7 @@ class FakeServer {
         'peerReviewComments': peerReviewComments,
         'conditions': conditions,
         'holderAuthorisationNumber': 'TST100250',
+        if (quantities != null) 'quantities': quantities,
       };
 
   String get _signedInName => switch (role) {

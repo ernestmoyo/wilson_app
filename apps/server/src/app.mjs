@@ -22,7 +22,7 @@ import { canDecide, canRecord } from './roles.mjs';
 import { addressKeySql, nominatimGeocoder } from './places.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
-import { outcomeCheck, peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
+import { outcomeCheck, peerReviewFor, quantityCheck, setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
 import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
@@ -879,6 +879,12 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         ? (await db.query(`SELECT count(*)::int AS n FROM inspection_item_in_scope WHERE inspection_id = $1`, [insp.rows[0].id])).rows[0].n
         : null,
       kind: kindFor(j.rows[0].class_key),
+      // The maximum quantities this job must state, their limits, and what is
+      // over or missing (quantity limits; Bryan, 29 Nov 2026).
+      quantities: (() => {
+        const q = quantityCheck(SHEET_SETS.sets.find((x) => x.key === j.rows[0].class_key), j.rows[0].scope_choices, j.rows[0].subject, AUTHORISATION);
+        return { fields: q.fields, over: q.over.map((o) => o.key), missing: q.missing, invalid: q.invalid };
+      })(),
     });
   }));
 
@@ -994,9 +1000,18 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     if (prBlocker) blockers.push(prBlocker);
     // A set's own outcome rules (stationary containers: granted or refused;
     // a grant shows r 17.97(1)): what stops a grant, never a refusal.
-    const jr = await db.query(`SELECT class_key, subject FROM job WHERE id = $1`, [id]);
-    const oc = outcomeCheck(SHEET_SETS.sets.find((x) => x.key === jr.rows[0]?.class_key), { subject: jr.rows[0]?.subject });
+    const jr = await db.query(`SELECT class_key, subject, scope_choices FROM job WHERE id = $1`, [id]);
+    const jrSet = SHEET_SETS.sets.find((x) => x.key === jr.rows[0]?.class_key);
+    const oc = outcomeCheck(jrSet, { subject: jr.rows[0]?.subject });
     const grantBlockers = oc.problems.map((p) => ({ reason: p.error, clause: p.clause }));
+    // Bryan, 29 Nov 2026: over the authorisation limits, no certificate
+    // (grant or conditional); not entered is a warning (quantity limits, B2').
+    const qc = quantityCheck(jrSet, jr.rows[0]?.scope_choices, jr.rows[0]?.subject, AUTHORISATION);
+    for (const o of qc.over) blockers.push({ reason: o.reason, clause: 'IPS 8' });
+    const quantityWarnings = [...qc.missing, ...qc.invalid].length
+      ? [{ kind: 'quantity_not_stated', clause: 'IPS 8',
+           reason: `Maximum quantity not entered, so the app cannot check it against your authorisation: ${[...qc.missing, ...qc.invalid].join('; ')}` }]
+      : [];
     res.json({
       peerReviewState: pr.state,
       decisions: oc.decisions,
@@ -1005,7 +1020,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       grantBlockers,
       unresolvedNonCompliances: nc.rows[0].n,
       blockers,
-      warnings: await issuanceWarnings(id),
+      warnings: [...quantityWarnings, ...(await issuanceWarnings(id))],
     });
   }));
 
@@ -1060,8 +1075,14 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // The set's own outcome rules, before any decision-specific check: a
     // stationary container is granted or refused (r 6.24 is for locations),
     // and a grant must show what r 17.97(1) lists (25 Nov 2026).
-    const jobRow = (await db.query(`SELECT class_key, subject FROM job WHERE id = $1`, [id])).rows[0];
+    const jobRow = (await db.query(`SELECT class_key, subject, scope_choices FROM job WHERE id = $1`, [id])).rows[0];
     const jobSet = SHEET_SETS.sets.find((x) => x.key === jobRow?.class_key);
+    // Over the authorisation limits: no grant and no conditional (Bryan, 29
+    // Nov 2026). A refusal is not stopped: refusing is the lawful answer.
+    if (b.decision !== 'refused') {
+      const over = quantityCheck(jobSet, jobRow?.scope_choices, jobRow?.subject, AUTHORISATION).over;
+      if (over.length) return res.status(422).json({ error: over.map((o) => o.reason).join('; '), clause: 'IPS 8' });
+    }
     const oc = outcomeCheck(jobSet, { decision: b.decision, subject: jobRow?.subject, expiryDate: b.expiryDate, issueDate: b.issueDate });
     const ocProblem = oc.problems.find((p) => !p.grantOnly || b.decision === 'granted');
     if (ocProblem) return res.status(422).json({ error: ocProblem.error, clause: ocProblem.clause });

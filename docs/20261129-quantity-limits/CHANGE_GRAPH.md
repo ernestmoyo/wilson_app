@@ -111,3 +111,15 @@ graph LR
 | A | Declared maximum per limited scope (B1') + validation + tests | owner's go; Q1-Q2 shape the fields |
 | B | The stop (B2', B3') + tests | Q3, Q4 |
 | Deploy | With the rest | owner's word |
+
+## Built (29 Nov; owner: "do all you can … on the side of action")
+
+Decided without waiting, reversible, on the register's plain wording:
+- Each figure is checked against its own limit (kg against `maxKg`, L against `maxL`). If Bryan's answer to Q1 is "added together", the check tightens; nothing else changes.
+- Class 3.1: one figure per chosen arrangement (building or external store; store inside a building; in use); cabinets, retail and workrooms ask for none.
+- **Over a limit: stopped** (issuance blocker for grant and conditional; certificate route 422, clause IPS 8). **Not entered: a warning**, so no job in progress is blocked today (Q3). **A refusal is not stopped** (Q4 may refine).
+- The figures are job fields (`job.subject.set`): they work on existing jobs, freeze with the certificate (the event refuses changes once issued), are in the peer-review snapshot, and must be numbers ("5,000" accepted).
+
+Files: `apps/server/src/scope.mjs` (`quantityFields`, `quantityCheck`), `app.mjs` (issuance check, certificate route, job payload), `sync/apply.mjs` (number check), `peer-review.mjs` (snapshot); app `widgets/quantities_card.dart`, `models/job.dart`, `screens/job_screen.dart`.
+
+Tests: `apps/server/test/quantity.test.mjs` (8 steps, written first, red then green); `apps/mobile/test/quantities_test.dart` (2). Server 26 suites green; app 254 tests green.

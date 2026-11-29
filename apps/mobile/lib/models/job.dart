@@ -343,6 +343,11 @@ class JobRecord {
   /// The site row of this job, and where its address is on the map (Phase 2).
   final int? siteId;
   final SitePosition? position;
+
+  /// The maximum quantities this job must state, against Bryan's
+  /// authorisation limits (quantity limits, 29 Nov 2026), and which are over.
+  final List<QuantityField> quantityFields;
+  final Set<String> quantitiesOver;
   final int? inspectionId;
   /// Items the latest inspection must answer (scope choices applied); null
   /// from an older server.
@@ -408,6 +413,8 @@ class JobRecord {
     this.address,
     this.siteId,
     this.position,
+    this.quantityFields = const [],
+    this.quantitiesOver = const {},
     this.inspectionId,
     this.itemsInScope,
     this.templateCodes,
@@ -478,6 +485,11 @@ class JobRecord {
       address: loc['address'] as String?,
       siteId: loc['siteId'] == null ? null : _int(loc['siteId']),
       position: SitePosition.fromJson(loc['place']),
+      quantityFields: [
+        for (final q in (((j['quantities'] as Map?)?['fields'] as List?) ?? const []).cast<Map>())
+          QuantityField('${q['key']}', '${q['unit']}', (q['limit'] as num).toDouble()),
+      ],
+      quantitiesOver: {for (final k in (((j['quantities'] as Map?)?['over'] as List?) ?? const [])) '$k'},
       inspectionId: inspections.isEmpty ? null : _int((inspections.first as Map)['id']),
       itemsInScope: j['itemsInScope'] == null ? null : _int(j['itemsInScope']),
       templateCodes: (() {
@@ -666,4 +678,11 @@ class JobSubstance {
 
   /// "Abamectin · 6.1B · Use, storage"
   String get line => [name, hazardClass, if ((lifecycles ?? '').isNotEmpty) lifecycles!].join(' · ');
+}
+
+/// One maximum quantity a job states, and the limit it is checked against.
+class QuantityField {
+  final String key, unit;
+  final double limit;
+  const QuantityField(this.key, this.unit, this.limit);
 }

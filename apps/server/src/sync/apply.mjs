@@ -14,7 +14,7 @@
 
 import { explain, isClientError } from './errors.mjs';
 import { canDecide, checkEventRole } from '../roles.mjs';
-import { excludedSections, peerReviewFor, sheetSet } from '../scope.mjs';
+import { QUANTITY_KEYS, excludedSections, parseQuantity, peerReviewFor, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
 import { evidenceLabel } from '../export/naming.mjs';
@@ -489,6 +489,11 @@ const handlers = {
    */
   async 'job.subject.set'(db, p, ctx) {
     if (!isPlainObject(p.fields)) throw reject('fields must be an object of label → value');
+    // A maximum quantity is a number (kg or L, as the field says), or empty
+    // to clear it: "about 5 tonnes" cannot be checked against a limit.
+    for (const [k, v] of Object.entries(p.fields)) {
+      if (QUANTITY_KEYS.has(k) && Number.isNaN(parseQuantity(v))) throw reject(`IPS 8: ${k} must be a number, e.g. 4500`);
+    }
     // The certificate prints from the subject (form kinds; r 17.97(1) for a
     // container): once it has issued, the subject stays as it was issued.
     const issued = await db.query(`SELECT 1 FROM certificate WHERE job_id = $1`, [p.jobId]);

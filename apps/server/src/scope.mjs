@@ -143,3 +143,73 @@ export function peerReviewFor(set, asked) {
   const always = set?.peerReview === 'always';
   return { required: always || asked === true, locked: always };
 }
+
+// ── quantity limits (docs/20261129-quantity-limits) ─────────────────────────
+// Bryan, 29 Nov 2026: "The app should stop certification if quantities
+// exceed authorisation limits." Each limited scope asks for its declared
+// maximum quantity at the location, as a job field (the certificate states
+// the maximum quantity); each figure is checked against its own limit in
+// authorisation.json. Substances are not summed: their class is free text
+// and some limits are per store, per tank or in use (adviser round 1).
+
+/** The figures each authorisation (or, for class 3.1, each arrangement) asks for. */
+const QUANTITY_FIELDS = {
+  'location-6-8': [['Maximum quantity, classes 6 and 8 (kg)', 'kg', 'maxKg'], ['Maximum quantity, classes 6 and 8 (L)', 'L', 'maxL']],
+  'location-2-1-1': [['Maximum quantity, class 2.1.1 gases (kg)', 'kg', 'maxKg']],
+  'location-2-1-2': [['Aggregate water capacity, class 2.1.2 aerosols (L)', 'L', 'maxWaterCapacityL']],
+  'location-4-1-1': [['Maximum quantity, class 4.1.1 (kg)', 'kg', 'maxKg'], ['Maximum quantity, class 4.1.1 (L)', 'L', 'maxL']],
+  'location-5-1-1': [['Maximum quantity in packages, class 5.1.1 (kg)', 'kg', 'maxPackagesKg'],
+    ['Maximum quantity in packages, class 5.1.1 (L)', 'L', 'maxPackagesL'], ['Maximum quantity in stationary tanks, class 5.1.1 (L)', 'L', 'maxStationaryL']],
+};
+// Class 3.1 limits differ by arrangement; cabinets, retail and workrooms have no figure.
+const QUANTITY_BY_CHOICE = {
+  '3_1_separate_building': [['Maximum quantity, class 3.1 building or external store (L)', 'L', 'maxL']],
+  '3_1_store_in_building': [['Maximum quantity, class 3.1 store inside a building (L)', 'L', 'maxL']],
+  '3_1_use': [['Maximum quantity of class 3.1 in use (L)', 'L', 'maxUseL']],
+};
+
+/** [{ key, unit, limit }] the job must state, for its set and scope choices. */
+export function quantityFields(set, choices, auth) {
+  if (!set) return [];
+  const byKey = Object.fromEntries((auth?.authorisations ?? []).map((a) => [a.key, a]));
+  const picked = (set.choices ?? []).filter((c) => !Array.isArray(choices) || choices.includes(c.key));
+  const specs = set.choices?.length
+    ? picked.flatMap((c) => (QUANTITY_BY_CHOICE[c.key] ?? (c.authorisation?.startsWith('location-3-1') ? [] : QUANTITY_FIELDS[c.authorisation] ?? []))
+        .map((f) => [...f, c.authorisation]))
+    : (QUANTITY_FIELDS[set.authorisation] ?? []).map((f) => [...f, set.authorisation]);
+  const out = [];
+  for (const [key, unit, limitKey, authKey] of specs) {
+    const limit = byKey[authKey]?.limits?.[limitKey];
+    if (typeof limit === 'number' && !out.some((f) => f.key === key)) out.push({ key, unit, limit });
+  }
+  return out;
+}
+
+/** "5,000" → 5000; '' or null → null; anything else that is not a number ≥ 0 → NaN. */
+export function parseQuantity(v) {
+  if (v == null || String(v).trim() === '') return null;
+  const s = String(v).replace(/[,\s]/g, '');
+  if (!/^\d+(\.\d+)?$/.test(s)) return Number.NaN;
+  return Number(s);
+}
+
+const fmt = (n) => n.toLocaleString('en-NZ');
+
+/** { fields, over: [{ key, value, limit, unit, reason }], missing: [key], invalid: [key] } */
+export function quantityCheck(set, choices, subject, auth) {
+  const fields = quantityFields(set, choices, auth);
+  const s = subject && typeof subject === 'object' ? subject : {};
+  const over = [], missing = [], invalid = [];
+  for (const f of fields) {
+    const v = parseQuantity(s[f.key]);
+    if (v === null) missing.push(f.key);
+    else if (Number.isNaN(v)) invalid.push(f.key);
+    else if (v > f.limit) {
+      over.push({ ...f, value: v, reason: `${f.key}: ${fmt(v)} ${f.unit} is over the ${fmt(f.limit)} ${f.unit} your WorkSafe authorisation allows` });
+    }
+  }
+  return { fields, over, missing, invalid };
+}
+
+/** The keys that must be a number when recorded, for any set. */
+export const QUANTITY_KEYS = new Set([...Object.values(QUANTITY_FIELDS), ...Object.values(QUANTITY_BY_CHOICE)].flat().map(([k]) => k));
