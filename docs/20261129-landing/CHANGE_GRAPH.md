@@ -239,3 +239,35 @@ The owner asked: "How can this system help us to know what to do next and also h
 | 5 | Renewals as booked work | planned |
 | 6 | Uncovered classes, failing sections as offers, industry, lead source | planned; pick lists from Bryan |
 | Deploy | All of it; applies 020 | owner's word |
+
+## Adviser round 3 (on the map plan and Phases 5–6) and what changed
+
+| # | Point | Verified | Change |
+|---|---|---|---|
+| 1 must | Position on one `site` row: purging a job deletes its site and un-places the address | Yes (`sync/purge.mjs:143-152`) | **B14 revised:** a new table `site_place` keyed by **client + address key**; `site` is not altered. A purge leaves the pin; a client purge cascades. |
+| 2 must | Two cold starts can race `migrate()` (no lock); a failed boot sticks | Yes (`db.mjs:122-128`, `api/index.mjs:24`) | 020 is `CREATE TABLE IF NOT EXISTS` only (checks inline); a test applies it twice. |
+| 3 must | Preview bundle in the deploy folder | **No:** `git diff --ignore-cr-at-eol` is empty; only line endings differ from live | Kept as a deploy check: rebuild the bundle at deploy. |
+| 4 must | Map tiles would load on every board visit, and a map traps scrolling | Agreed | **By region shows by default; the map loads only on "Show map".** |
+| 5 must | Nominatim needs an identifying User-Agent; in-memory throttle; no search-as-you-type | Agreed | Lookup **off unless `GEOCODER_USER_AGENT` is set** (owner to choose the identity and contact); one lookup per dialog, 5 s timeout, cached per address, attribution shown. With it off, placing is by hand. |
+| 6 must | `GET /api/geocode?q=` is an open proxy and logs addresses in URLs | Agreed | `POST /api/geocode {siteId}`: the server reads the site's address, never sends the client name; viewers and peer reviewers 403. Tests. |
+| 7 must | `site.place` validation | Yes (`apply.mjs:92`) | `siteId` in `ID_FIELDS`; unknown site, archived client, bad lat/lon/region/source are rejections with a reason. Tests per case. |
+| 8 must | "Newest wins" by arrival lets an old offline event overwrite a later correction | Yes | Applied only if its `occurredAt` is not older than the stored placement; outbox target `site.place → siteId`. |
+| 9 | Job page has no `siteId` | Yes (`app.mjs:741`) | Job payload carries `siteId` and the placement; fake server too. |
+| 10 | Pins at identical coordinates overlap | Agreed | Fanned out slightly on the map. |
+| 11 | Chatham Islands outside the 16 regions and longitude range | Agreed | Region list adds Chatham Islands; region nullable; longitude 165..180 or −180..−175. |
+| 12 | Tile seam and policy | Agreed | Tile layer injectable (none in tests); app package name set; URL in one place. |
+| 13 | Store the placed address | Agreed | `site_place.placed_address`. |
+| 14 | Share the place logic | Partly | Same address key as insights (`lower(trim())`). |
+| 15 must | Renewal reusing the location rewrites issued documents (substances read live) | Yes (`app.mjs:1166, 1220`) | Phase 5: reuse client and address, new location with substances copied. |
+| 16 must | "Uncovered classes" needs thresholds and a class mapping | Agreed | Phase 6 asks Bryan; worded "worth a conversation" until then. |
+| 17 must ask | Offering training on the back of own inspection findings: impartiality (IPS), and the Unsolicited Electronic Messages Act | Agreed | Question for Bryan before designing. |
+| 18 | One ranked "Next" list | Agreed | Added to Phase 5. |
+| 19 | No site contact; outcome must reference a certificate; renewal link | Agreed | Phase 5: `renews_certificate_id` on job; outcome by certificate. |
+| 20, 21 | Lead source touches `createJob`; lost reason rides on `job.transition` reason; industry free text | Agreed | Pick lists asked of Bryan. |
+
+**Questions for Bryan (Phases 5–6):**
+1. Which hazard classes and quantities mean a site needs a location certificate, so the system can say which clients may need another one?
+2. Are you comfortable with the system suggesting training or other services to clients whose inspections failed a section? (Certifier impartiality; any email would need their consent and an unsubscribe.)
+3. How do new clients find you (list the options), and what reasons should we offer when work is lost?
+
+**Question for the owner:** the address lookup must identify the app to OpenStreetMap. What name and contact email should it send (e.g. "Assure Safety Field, admin@…")? Until then, sites are placed by hand.

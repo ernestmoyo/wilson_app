@@ -19,6 +19,7 @@ import {
   issueDocTicket, login, logout, setDocCookie, tokenFromRequest,
 } from './auth.mjs';
 import { canDecide, canRecord } from './roles.mjs';
+import { addressKeySql, nominatimGeocoder } from './places.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
 import { outcomeCheck, peerReviewFor, setAuthorised, validateChoices } from './scope.mjs';
@@ -398,7 +399,7 @@ const PUBLIC_PATHS = new Set(['/api/health', '/api/auth/login', '/api/templates'
 const isPublic = (req) =>
   PUBLIC_PATHS.has(req.path) || req.path.startsWith('/api/templates/') || !req.path.startsWith('/api/');
 
-export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQUIRED === '1', evidenceStore } = {}) {
+export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQUIRED === '1', evidenceStore, geocoder = nominatimGeocoder() } = {}) {
   const app = express();
   const evidenceBackend = evidenceStore ?? defaultEvidenceStore();
   app.use(express.json({ limit: '2mb' }));
@@ -739,7 +740,12 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                                'postalAddress', c.postal_address, 'phone', c.phone,
                                'website', c.website, 'industry', c.industry) AS client,
              json_build_object('id', l.id, 'name', l.name, 'summary', l.summary,
-                               'address', s.address) AS location
+                               'address', s.address, 'siteId', s.id,
+                               -- Where the address is on the map (Phase 2), shared by every job there.
+                               'place', (SELECT json_build_object('lat', sp.lat, 'lon', sp.lon, 'region', sp.region,
+                                                                  'source', sp.source, 'placedAt', sp.placed_at)
+                                         FROM site_place sp
+                                         WHERE sp.client_id = j.client_id AND sp.address_key = ${addressKeySql('s.address')})) AS location
       FROM job j
       JOIN client c ON c.id = j.client_id
       LEFT JOIN hs_location l ON l.id = j.hs_location_id
@@ -1606,6 +1612,100 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
           .slice(0, 8),
       },
     });
+  }));
+
+  // ── the map (docs/20261129-landing, Phase 2, adviser round 3) ─────────────
+  // One pin per client + address (F4: every job makes its own site row).
+  // Handler and cylinder jobs certify a person or a cylinder: off the map.
+  const MAP_KINDS = new Set(['location', 'container']);
+  const MAP_CLASSES = SHEET_SETS.sets.filter((x) => MAP_KINDS.has(x.kind)).map((x) => x.key);
+  const STATE_RANK = { attention: 4, renewal_due: 3, in_progress: 2, in_force: 1, other: 0 };
+  const worst = (states) => states.reduce((w, x) => (STATE_RANK[x] > STATE_RANK[w] ? x : w), 'other');
+
+  app.get('/api/places', wrap(async (req, res) => {
+    const cls = req.query.class ? String(req.query.class) : null;
+    if (cls && !SHEET_SETS.sets.some((x) => x.key === cls)) {
+      return res.status(400).json({ error: `unknown class "${cls}": use a sheet set key, e.g. class_6_8` });
+    }
+    const TODAY = `(now() AT TIME ZONE 'Pacific/Auckland')::date`;
+    const r = await db.query(`
+      WITH b AS (
+        SELECT j.id, j.stage::text AS stage, j.class_key, j.client_id,
+               COALESCE(cl.trading_name, cl.legal_name) AS client_name,
+               s.id AS site_id, s.address, l.name AS location,
+               ${addressKeySql('s.address')} AS akey,
+               j.client_id || '|' || ${addressKeySql('s.address')} || '|' || lower(trim(COALESCE(l.name, ''))) AS place
+        FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL
+        JOIN hs_location l ON l.id = j.hs_location_id JOIN site s ON s.id = l.site_id
+        WHERE (j.class_key IS NULL OR j.class_key = ANY($2::text[])) AND ($1::text IS NULL OR j.class_key = $1)),
+      lc AS (
+        SELECT DISTINCT ON (b.place) b.place, c.expiry_date
+        FROM certificate c JOIN b ON b.id = c.job_id WHERE c.decision <> 'refused'
+        ORDER BY b.place, c.issue_date DESC, c.id DESC)
+      SELECT b.id AS "jobId", b.stage, b.class_key AS "classKey", b.client_id AS "clientId", b.client_name AS "clientName",
+             b.site_id AS "siteId", b.address, b.location, b.akey, b.place,
+             EXISTS (SELECT 1 FROM certificate rc WHERE rc.job_id = b.id AND rc.decision = 'refused') AS refused,
+             EXISTS (SELECT 1 FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
+                     JOIN inspection i ON i.id = f.inspection_id
+                     WHERE i.job_id = b.id AND ca.status <> 'verified' AND ca.due_date < ${TODAY}) AS overdue,
+             (lc.place IS NOT NULL AND (lc.expiry_date IS NULL OR lc.expiry_date >= ${TODAY})) AS "inForce",
+             (lc.expiry_date IS NOT NULL AND lc.expiry_date <= ${TODAY} + 180) AS "renewalDue",
+             sp.lat, sp.lon, sp.region, sp.source, sp.placed_at AS "placedAt"
+      FROM b LEFT JOIN lc ON lc.place = b.place
+      LEFT JOIN site_place sp ON sp.client_id = b.client_id AND sp.address_key = b.akey
+      ORDER BY b.id`, [cls, MAP_CLASSES]);
+
+    const DECIDED = new Set(['certificate_issued', 'monitoring', 'closed', 'referred']);
+    const SHUT = new Set(['closed', 'referred']);
+    // A renewal already under way at a place means its due certificate is in hand.
+    const underWay = new Set(r.rows.filter((x) => !DECIDED.has(x.stage)).map((x) => x.place));
+    const stateOf = (x) => {
+      if (!SHUT.has(x.stage) && (x.refused || x.overdue)) return 'attention';
+      if (x.renewalDue && !underWay.has(x.place)) return 'renewal_due';
+      if (!DECIDED.has(x.stage)) return 'in_progress';
+      if (x.inForce) return 'in_force';
+      return 'other';
+    };
+    const groups = new Map();
+    for (const x of r.rows) {
+      const key = `${x.clientId}|${x.akey}`;
+      const g = groups.get(key) ?? {
+        key, clientId: Number(x.clientId), clientName: x.clientName, address: x.address, siteId: Number(x.siteId),
+        place: x.lat == null ? null : { lat: x.lat, lon: x.lon, region: x.region, source: x.source, placedAt: x.placedAt },
+        jobs: [], locations: new Map(),
+      };
+      // The newest site row of the address is the one to place, and its spelling is shown.
+      if (Number(x.siteId) >= g.siteId) { g.siteId = Number(x.siteId); g.address = x.address; }
+      const state = stateOf(x);
+      g.jobs.push({ jobId: Number(x.jobId), location: x.location, stage: x.stage, classKey: x.classKey, state });
+      const lk = String(x.location ?? '').trim().toLowerCase();
+      const prev = g.locations.get(lk);
+      g.locations.set(lk, { name: x.location, state: prev ? worst([prev.state, state]) : state, jobId: Number(x.jobId), stage: x.stage });
+      groups.set(key, g);
+    }
+    const places = [...groups.values()].map(({ locations, ...g }) => {
+      const locs = [...locations.values()];
+      return { ...g, state: worst(locs.map((l) => l.state)), locations: locs };
+    });
+    res.json({ classKey: cls, places });
+  }));
+
+  // The address lookup for the Place on map dialog. The server reads the
+  // site's address itself (no free text in, no client name out, nothing in
+  // the URL to land in request logs), and only when a geocoder is configured.
+  app.post('/api/geocode', wrap(async (req, res) => {
+    if (!canRecord(req.ctx.role) || req.ctx.role === 'peer_reviewer') {
+      return res.status(403).json({ error: 'placing a site on the map needs a certifier or reviewer', clause: 'Role' });
+    }
+    const id = req.body?.siteId;
+    if (!(Number.isInteger(id) && id > 0) && !(typeof id === 'string' && /^[1-9][0-9]{0,17}$/.test(id))) {
+      return res.status(400).json({ error: 'siteId must be a positive integer' });
+    }
+    const s = await db.query(`SELECT s.address FROM site s JOIN client c ON c.id = s.client_id AND c.archived_at IS NULL WHERE s.id = $1`, [id]);
+    if (!s.rows.length) return res.status(404).json({ error: 'site not found' });
+    if (!geocoder) return res.json({ enabled: false, candidates: [] });
+    const candidates = await geocoder(s.rows[0].address).catch(() => []);
+    res.json({ enabled: true, candidates: (candidates ?? []).slice(0, 3), attribution: '© OpenStreetMap contributors' });
   }));
 
   // ── the non-compliance report: what goes to the client after the visit ──

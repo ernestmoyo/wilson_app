@@ -18,6 +18,7 @@ import { excludedSections, peerReviewFor, sheetSet } from '../scope.mjs';
 import { jobSnapshotHash } from '../peer-review.mjs';
 import { purgeJob, purgeClient } from './purge.mjs';
 import { evidenceLabel } from '../export/naming.mjs';
+import { NZ_REGIONS, addressKey, inNz } from '../places.mjs';
 
 /**
  * An inspection is pinned to the template revisions it was opened against
@@ -89,7 +90,7 @@ const isPlainObject = (v) => v != null && typeof v === 'object' && !Array.isArra
 
 // Ids in a payload must be positive integers, so history queries can cast
 // them and a typo cannot poison every job's history (review finding).
-const ID_FIELDS = ['jobId', 'inspectionId', 'correctiveActionId', 'findingId', 'hsLocationId', 'itemId', 'ordinal', 'evidenceId', 'clientId'];
+const ID_FIELDS = ['jobId', 'inspectionId', 'correctiveActionId', 'findingId', 'hsLocationId', 'itemId', 'ordinal', 'evidenceId', 'clientId', 'siteId'];
 function badIdField(p) {
   for (const k of ID_FIELDS) {
     const v = p?.[k];
@@ -667,6 +668,41 @@ const handlers = {
        WHERE id = $1 RETURNING id, verified_at`,
       [id, ctx.userId, ctx.occurredAt ?? null, textOrNull(p.note)]);
     return { conditionId: r.rows[0].id, verifiedAt: r.rows[0].verified_at };
+  },
+
+  /**
+   * Put a client's site on the map (docs/20261129-landing, Phase 2). The
+   * position is the looked-up or hand-placed result, chosen in the dialog;
+   * the lookup is not repeated here, so the event replays offline (B13).
+   * Keyed by client + address key: every job at that address shares the pin,
+   * and purging one job leaves it (adviser round 3, 1). The newest by
+   * occurredAt wins, so a placement queued offline days ago cannot overwrite
+   * a later correction (adviser round 3, 8).
+   */
+  async 'site.place'(db, p, ctx) {
+    if (p.siteId == null) throw reject('siteId is required');
+    const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+    const lat = num(p.lat), lon = num(p.lon);
+    if (lat == null || lat < -53 || lat > -28) throw reject('lat must be a number within New Zealand (-53 to -28)');
+    if (lon == null || !inNz(lat, lon)) throw reject('lon must be a number within New Zealand (165 to 180, or -180 to -175 for the Chatham Islands)');
+    const region = p.region == null || p.region === '' ? null : String(p.region);
+    if (region != null && !NZ_REGIONS.includes(region)) throw reject(`region "${region}" is not one of: ${NZ_REGIONS.join(', ')}`);
+    if (!['lookup', 'adjusted', 'hand'].includes(p.source)) throw reject('source must be lookup, adjusted or hand');
+    const s = await db.query(
+      `SELECT s.client_id, s.address, c.archived_at FROM site s JOIN client c ON c.id = s.client_id WHERE s.id = $1`, [p.siteId]);
+    if (!s.rows.length) throw reject(`site ${p.siteId} not found`);
+    if (s.rows[0].archived_at) throw reject('the client is archived: restore it before placing its sites');
+    const r = await db.query(
+      `INSERT INTO site_place (client_id, address_key, lat, lon, region, source, placed_address, placed_at, placed_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8::timestamptz, now()), $9)
+       ON CONFLICT (client_id, address_key) DO UPDATE
+         SET lat = EXCLUDED.lat, lon = EXCLUDED.lon, region = EXCLUDED.region, source = EXCLUDED.source,
+             placed_address = EXCLUDED.placed_address, placed_at = EXCLUDED.placed_at, placed_by = EXCLUDED.placed_by
+         WHERE site_place.placed_at <= EXCLUDED.placed_at
+       RETURNING client_id`,
+      [s.rows[0].client_id, addressKey(s.rows[0].address), lat, lon, region, p.source, s.rows[0].address, ctx.occurredAt ?? null, ctx.userId ?? null]);
+    // A newer placement is already stored: recorded as applied, nothing changed.
+    return { siteId: Number(p.siteId), placed: r.rows.length > 0 };
   },
 };
 
