@@ -685,16 +685,25 @@ const handlers = {
     const on = String(p.registeredOn ?? '');
     const day = /^\d{4}-\d{2}-\d{2}$/.test(on) ? new Date(`${on}T00:00:00Z`) : null;
     if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== on) throw reject('registeredOn must be a date (yyyy-mm-dd)');
-    const c = await db.query(`SELECT issue_date::text AS issued, worksafe_registered_at::date::text AS done FROM certificate WHERE id = $1`, [p.certificateId]);
+    const c = await db.query(
+      `SELECT job_id, issue_date::text AS issued, (worksafe_registered_at AT TIME ZONE 'Pacific/Auckland')::date::text AS done
+       FROM certificate WHERE id = $1`, [p.certificateId]);
     if (!c.rows.length) throw reject(`certificate ${p.certificateId} not found`);
-    if (c.rows[0].done) throw reject(`already recorded as entered in the register on ${c.rows[0].done}`);
+    if (p.jobId != null && Number(c.rows[0].job_id) !== Number(p.jobId)) throw reject(`certificate ${p.certificateId} is not job ${p.jobId}'s`);
+    // A correction (a mistyped date or number) is a certifier's, with a reason;
+    // the event log keeps both (roles.mjs; adviser round 1 on the register, 3).
+    const correction = typeof p.correction === 'string' && p.correction.trim() ? p.correction.trim() : null;
+    if (c.rows[0].done && !correction) throw reject(`already recorded as entered in the register on ${c.rows[0].done}: to correct it, give the reason`);
     if (on < c.rows[0].issued) throw reject(`the register entry cannot be before the certificate was issued (${c.rows[0].issued})`);
     const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
     if (on > today) throw reject('the register entry date cannot be in the future');
     const number = typeof p.registerNumber === 'string' && p.registerNumber.trim() ? p.registerNumber.trim() : null;
     await db.query(
-      `UPDATE certificate SET worksafe_registered_at = ($2::date)::timestamptz, register_number = COALESCE(register_number, $3) WHERE id = $1`,
-      [p.certificateId, on, number]);
+      // Noon in New Zealand: the same calendar day wherever it is read.
+      `UPDATE certificate SET worksafe_registered_at = ($2::date + time '12:00') AT TIME ZONE 'Pacific/Auckland',
+              register_number = CASE WHEN $4 THEN COALESCE($3, register_number) ELSE COALESCE(register_number, $3) END
+       WHERE id = $1`,
+      [p.certificateId, on, number, correction != null]);
     return { certificateId: Number(p.certificateId), registeredOn: on };
   },
 

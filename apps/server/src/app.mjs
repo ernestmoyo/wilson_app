@@ -740,6 +740,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     const id = Number(req.params.id);
     const j = await db.query(`
       SELECT j.id, j.stage, j.class_key, j.opened_at, j.closed_at, j.subject, j.scope_choices,
+             j.renews_certificate_id AS "renewsCertificateId",
+             (SELECT r.id FROM job r WHERE r.renews_certificate_id = (SELECT id FROM certificate WHERE job_id = j.id)
+                AND r.stage NOT IN ('closed', 'referred') ORDER BY r.id DESC LIMIT 1) AS "renewalJobId",
              json_build_object('id', c.id, 'legalName', c.legal_name, 'tradingName', c.trading_name,
                                'nzbn', c.nzbn, 'companiesNumber', c.companies_number,
                                'postalAddress', c.postal_address, 'phone', c.phone,
@@ -793,7 +796,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 WHERE e.job_id = $1 ORDER BY e.created_at, e.id`, [id]),
       db.query(`SELECT id, decision, register_number, certificate_number, issue_date, in_force_date,
                        expiry_date, conditions, conditions_due, requirements_not_met, worksafe_register_due,
-                       worksafe_registered_at
+                       -- The NZ calendar day it was entered, as text: the same day wherever it is read.
+                       (worksafe_registered_at AT TIME ZONE 'Pacific/Auckland')::date::text AS worksafe_registered_at
                 FROM certificate WHERE job_id = $1`, [id]),
       db.query(`SELECT trigger, retain_until FROM retention_clock WHERE job_id = $1`, [id]),
       db.query(`SELECT from_stage, to_stage, occurred_at, actor_id, reason
@@ -1066,6 +1070,55 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   }
 
   /** Issue the certificate. The stage transition and the insert share one transaction. */
+  /**
+   * Start the renewal of a job's certificate (Phase 5): a new job under the
+   * same client, address, location name, class and scope, with its own
+   * location and the substances copied, so the issued certificate keeps
+   * reading its own (adviser round 3, 15). The declared maximum quantities are
+   * confirmed again, not carried over. Once per certificate: a second start
+   * returns the renewal under way.
+   */
+  app.post('/api/jobs/:id/renew', wrap(async (req, res) => {
+    if (!canRecord(req.ctx.role) || req.ctx.role === 'peer_reviewer') {
+      return res.status(403).json({ error: 'starting a renewal needs a certifier or reviewer', clause: 'Role' });
+    }
+    const id = Number(req.params.id);
+    const r = await db.query(
+      `SELECT j.client_id, j.class_key, j.scope_choices, j.peer_review_required, cl.archived_at, s.address, l.name AS location, l.summary,
+              c.id AS certificate_id, c.decision::text AS decision
+       FROM job j JOIN client cl ON cl.id = j.client_id
+       LEFT JOIN hs_location l ON l.id = j.hs_location_id LEFT JOIN site s ON s.id = l.site_id
+       LEFT JOIN certificate c ON c.job_id = j.id
+       WHERE j.id = $1`, [id]);
+    if (!r.rows.length) return res.status(404).json({ error: 'job not found' });
+    const o = r.rows[0];
+    if (!o.certificate_id) return res.status(422).json({ error: 'this job has no certificate to renew', clause: 'r 6.22' });
+    if (o.decision === 'refused') return res.status(422).json({ error: 'a refusal has no certificate to renew: open a new job instead', clause: 'r 6.23(2)' });
+    if (o.archived_at) return res.status(422).json({ error: 'the client is archived: restore it first', clause: 'Archive' });
+    if (!o.address || !o.location) return res.status(422).json({ error: 'the job has no site address or location to renew' });
+    const set = SHEET_SETS.sets.find((x) => x.key === o.class_key);
+    if (!set || !setAuthorised(set, AUTHORISATION)) {
+      return res.status(422).json({ error: `"${set?.name ?? o.class_key}" is outside the certifier's WorkSafe authorisation`, clause: 'IPS 8' });
+    }
+    const under = await db.query(
+      `SELECT id FROM job WHERE renews_certificate_id = $1 AND stage NOT IN ('closed', 'referred') ORDER BY id DESC LIMIT 1`, [o.certificate_id]);
+    if (under.rows.length) return res.json({ jobId: Number(under.rows[0].id), existing: true });
+    const subs = await db.query(
+      `SELECT name, hazard_class, quantity, unit, un_number, hsno_approval, lifecycles FROM substance
+       WHERE hs_location_id = (SELECT hs_location_id FROM job WHERE id = $1) ORDER BY id`, [id]);
+    const out = await db.withTx(async (tx) => {
+      const made = await createJob(tx, {
+        client: { id: o.client_id }, site: { address: o.address }, location: { name: o.location, summary: o.summary },
+        classKey: o.class_key, scopeChoices: o.scope_choices, peerReviewRequired: o.peer_review_required,
+        substances: subs.rows.map((x) => ({ name: x.name, hazardClass: x.hazard_class, quantity: x.quantity, unit: x.unit,
+          unNumber: x.un_number, hsnoApproval: x.hsno_approval, lifecycles: x.lifecycles })),
+      });
+      await tx.query(`UPDATE job SET renews_certificate_id = $2 WHERE id = $1`, [made.jobId, o.certificate_id]);
+      return made;
+    });
+    res.status(201).json({ ...out, jobId: Number(out.jobId), renewsCertificateId: Number(o.certificate_id) });
+  }));
+
   app.post('/api/jobs/:id/certificate', wrap(async (req, res) => {
     const id = Number(req.params.id);
     const b = req.body ?? {};
@@ -1138,8 +1191,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         `INSERT INTO certificate
            (job_id, inspection_id, decision, register_number, certificate_number, certifier_id,
             issued_to, applies_to, issue_date, in_force_date, expiry_date, details,
-            requirements_not_met, conditions, signed_at, conditions_due, issued_by, worksafe_register_due)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+            requirements_not_met, conditions, signed_at, conditions_due, issued_by, worksafe_register_due, register_tracked)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,true)
          RETURNING id, worksafe_register_due`,
         [id, b.inspectionId ?? null, b.decision, b.registerNumber ?? null, b.certificateNumber ?? null,
          holder, b.issuedTo, b.appliesTo, b.issueDate,
@@ -1149,7 +1202,7 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
          notMet, b.conditions ?? [], b.signedAt ?? new Date().toISOString(),
          b.decision === 'conditional' ? b.conditionsDue : null, issuer,
          // reg 6.22(5): 15 working days (the database's 21 calendar days was an approximation).
-         /^\d{4}-\d{2}-\d{2}$/.test(String(b.issueDate ?? '')) ? addWorkingDays(b.issueDate, 15) : null]);
+         /^\d{4}-\d{2}-\d{2}$/.test(String(b.issueDate ?? '').slice(0, 10)) ? addWorkingDays(String(b.issueDate).slice(0, 10), 15) : null]);
       // Q7: each condition is tracked until a certifier verifies it; the job
       // stays open until then (migration 016).
       if (b.decision === 'conditional') {
@@ -1467,6 +1520,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                   ORDER BY j.client_id, lower(trim(COALESCE(s.address, ''))), lower(trim(COALESCE(l.name, ''))), c.issue_date DESC, c.id DESC
                 ) latest
                 WHERE expiry_date IS NOT NULL AND expiry_date <= (now() AT TIME ZONE 'Pacific/Auckland')::date + 180
+                  -- A renewal under way (Start renewal) is the reminder answered.
+                  AND NOT EXISTS (SELECT 1 FROM job r JOIN certificate rc ON rc.id = r.renews_certificate_id
+                                  WHERE rc.job_id = latest.job_id AND r.stage NOT IN ('closed', 'referred'))
                 ORDER BY expiry_date`),
       db.query(`SELECT j.id AS job_id, cl.legal_name AS client, l.name AS location, t.occurred_at AS since
                 FROM job j JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
@@ -1549,13 +1605,17 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
   async function registerReminders() {
     const r = await db.query(
       `SELECT c.job_id, c.decision::text AS decision, c.worksafe_register_due::text AS due, cl.legal_name AS client, l.name AS location,
-              c.worksafe_register_due < (now() AT TIME ZONE 'Pacific/Auckland')::date AS late
+              c.worksafe_register_due < (now() AT TIME ZONE 'Pacific/Auckland')::date AS late,
+              NOT c.register_tracked AS before_tracking
        FROM certificate c JOIN job j ON j.id = c.job_id
        JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
        WHERE c.worksafe_registered_at IS NULL ORDER BY c.worksafe_register_due`);
     return r.rows.map((x) => ({
       kind: 'register', jobId: x.job_id, client: x.client, location: x.location, when: x.due,
-      text: x.decision === 'refused'
+      // Issued before the app tracked it: probably done already; record when.
+      text: x.before_tracking
+        ? `Record when this ${x.decision === 'refused' ? 'refusal was notified to WorkSafe' : 'certificate was entered in the WorkSafe register'}`
+        : x.decision === 'refused'
         ? `${x.late ? 'Overdue: notify' : 'Notify'} WorkSafe of the refusal by ${x.due} (15 working days)`
         : `${x.late ? 'Overdue: enter' : 'Enter'} the certificate in the WorkSafe register by ${x.due} (15 working days)`,
     }));
@@ -1611,7 +1671,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                        -- The WorkSafe register (reg 6.22(5)): entries not yet made, and late ones.
                        (SELECT count(*) FROM certificate c JOIN b ON b.id = c.job_id WHERE c.worksafe_registered_at IS NULL)::int AS "registerOpen",
                        (SELECT count(*) FROM certificate c JOIN b ON b.id = c.job_id
-                         WHERE c.worksafe_registered_at IS NULL AND c.worksafe_register_due < ${TODAY})::int AS "registerOverdue",
+                         WHERE c.worksafe_registered_at IS NULL AND c.worksafe_register_due < ${TODAY}
+                           AND c.register_tracked)::int AS "registerOverdue",
                        to_char(${TODAY}, 'YYYY-MM') AS "nzMonth"`, [cls]),
       db.query(`WITH b AS (${jobs}) SELECT stage::text AS stage, count(*)::int AS n FROM b GROUP BY stage ORDER BY stage`, [cls]),
       db.query(`WITH b AS (${jobs}), lc AS (${latest})

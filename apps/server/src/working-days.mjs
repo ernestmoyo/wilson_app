@@ -55,6 +55,14 @@ export function isWorkingDay(date) {
   if (w === 0 || w === 6) return false;
   const m = d.getUTCMonth() + 1, day = d.getUTCDate();
   if ((m === 12 && day >= 25) || (m === 1 && day <= 2)) return false;
+  // 1 January on a Friday: the following Monday too; on a weekend: the
+  // following Monday and Tuesday (adviser round 1 on the register, 1).
+  if (m === 1 && day <= 5) {
+    const jan1 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1)).getUTCDay();
+    // Friday 1 Jan → Monday 4; Saturday → Monday 3, Tuesday 4; Sunday → Monday 2 (already out), Tuesday 3.
+    const off = { 5: [4], 6: [3, 4], 0: [2, 3] }[jan1] ?? [];
+    if (off.includes(day)) return false;
+  }
   return !holidays(d.getUTCFullYear()).has(iso(d));
 }
 

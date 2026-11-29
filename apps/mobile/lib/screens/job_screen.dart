@@ -1466,7 +1466,12 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
           if (c.requirementsNotMet.isNotEmpty) KeyValueRow('Requirements not met', c.requirementsNotMet.join('; ')),
           // reg 6.22(5): 15 working days to enter it (a refusal: to notify WorkSafe).
           if (c.worksafeRegisteredAt != null)
-            KeyValueRow(c.decision == 'refused' ? 'WorkSafe notified' : 'Entered in the WorkSafe register', _d(c.worksafeRegisteredAt))
+            Row(children: [
+              Expanded(child: KeyValueRow(c.decision == 'refused' ? 'WorkSafe notified' : 'Entered in the WorkSafe register', _d(c.worksafeRegisteredAt))),
+              // A mistyped date or number is corrected by a certifier, with a reason.
+              if (CurrentUser.canDecide)
+                TextButton(key: const ValueKey('register-correct'), onPressed: _busy ? null : () => _recordRegister(c, correct: true), child: const Text('Correct')),
+            ])
           else
             Row(key: const ValueKey('register-row'), children: [
               Expanded(child: KeyValueRow(c.decision == 'refused' ? 'Notify WorkSafe by' : 'WorkSafe register due', _d(c.worksafeRegisterDue))),
@@ -1491,9 +1496,14 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
 
   /// Record the day the certificate went into WorkSafe's register (or the
   /// refusal was notified), and the register number if it has none.
-  Future<void> _recordRegister(JobCertificate c) async {
-    var on = DateTime.now();
+  Future<void> _recordRegister(JobCertificate c, {bool correct = false}) async {
+    var on = correct && c.worksafeRegisteredAt != null ? c.worksafeRegisteredAt! : DateTime.now();
     final number = TextEditingController(text: c.registerNumber ?? '');
+    final reason = TextEditingController();
+    // The register number is the certifier's to record (roles.mjs).
+    final canNumber = CurrentUser.canDecide && c.decision != 'refused' && (correct || (c.registerNumber ?? '').isEmpty);
+    // A device a day behind New Zealand must not open the picker before the issue day.
+    final first = c.issueDate == null || c.issueDate!.isAfter(on) ? on : c.issueDate!;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1508,11 +1518,11 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                 icon: const Icon(Icons.event, size: 18),
                 label: Text('On ${_d(on)}'),
                 onPressed: () async {
-                  final p = await showDatePicker(context: ctx, initialDate: on, firstDate: c.issueDate ?? DateTime(2020), lastDate: DateTime.now());
+                  final p = await showDatePicker(context: ctx, initialDate: on, firstDate: first, lastDate: DateTime.now());
                   if (p != null) set(() => on = p);
                 },
               ),
-              if (c.decision != 'refused' && (c.registerNumber ?? '').isEmpty) ...[
+              if (canNumber) ...[
                 const SizedBox(height: Space.md),
                 TextField(
                   key: const ValueKey('register-number'),
@@ -1520,11 +1530,24 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
                   decoration: const InputDecoration(labelText: 'Register number (optional)', border: OutlineInputBorder()),
                 ),
               ],
+              if (correct) ...[
+                const SizedBox(height: Space.md),
+                TextField(
+                  key: const ValueKey('register-reason'),
+                  controller: reason,
+                  onChanged: (_) => set(() {}),
+                  decoration: const InputDecoration(labelText: 'Why it is corrected', border: OutlineInputBorder()),
+                ),
+              ],
             ]),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(key: const ValueKey('register-save'), onPressed: () => Navigator.pop(ctx, true), child: const Text('Record')),
+            FilledButton(
+              key: const ValueKey('register-save'),
+              onPressed: correct && reason.text.trim().isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: Text(correct ? 'Correct' : 'Record'),
+            ),
           ],
         ),
       ),
@@ -1532,10 +1555,13 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
     if (ok != true) return;
     String two(int n) => n.toString().padLeft(2, '0');
     await _send('certificate.register', {
+      // The job too, so the job's history and the activity feed show it.
+      'jobId': widget.jobId,
       'certificateId': c.id,
       'registeredOn': '${on.year}-${two(on.month)}-${two(on.day)}',
-      if (number.text.trim().isNotEmpty) 'registerNumber': number.text.trim(),
-    }, done: 'Recorded');
+      if (canNumber && number.text.trim().isNotEmpty && number.text.trim() != (c.registerNumber ?? '')) 'registerNumber': number.text.trim(),
+      if (correct) 'correction': reason.text.trim(),
+    }, done: correct ? 'Corrected' : 'Recorded');
   }
 
   Future<void> _issue() async {

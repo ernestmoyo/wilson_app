@@ -58,7 +58,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('register-save')));
     await t.pumpAndSettle();
     final e = s.events.lastWhere((x) => x['type'] == 'certificate.register');
-    expect(e['payload'], {'certificateId': 41, 'registeredOn': todayIso, 'registerNumber': 'WS-777'});
+    expect(e['payload'], {'jobId': 7, 'certificateId': 41, 'registeredOn': todayIso, 'registerNumber': 'WS-777'});
   });
 
   testWidgets('entered: the date shows and the button is gone', (t) async {

@@ -1026,7 +1026,7 @@ class _JobsBoardState extends State<JobsBoard> {
     }
     final now = DateTime.now();
     final overdue = byGroup['actions']!.where((r) => r.kind == 'action' && r.when != null && r.when!.isBefore(now)).length;
-    final open = _attentionGroup ?? _attentionGroups.firstWhere((g) => byGroup[g.key]!.isNotEmpty).key;
+    final open = _attentionGroup ?? _attentionGroups.firstWhere((g) => byGroup[g.key]!.isNotEmpty, orElse: () => _attentionGroups.first).key;
     final lines = byGroup[open] ?? const <Reminder>[];
     final openGroup = _attentionGroups.where((g) => g.key == open).firstOrNull;
     return Padding(

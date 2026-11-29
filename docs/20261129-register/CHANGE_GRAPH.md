@@ -13,3 +13,22 @@
 **Step back.** It records that Bryan made the entry; it writes nothing to WorkSafe. Nothing is blocked by it.
 
 **Tests:** `apps/server/test/register.test.mjs` (8 steps: holiday arithmetic, counts, reminders, validation, refusal wording, viewer, job page), `apps/mobile/test/register_test.dart` (2). Server 27 suites green; app 256 tests green.
+
+## Adviser round 1 (on the diff) and what was done
+
+| # | Point | Done |
+|---|---|---|
+| 1 must | s 13 also excludes the Monday after a Friday 1 January, and the Monday and Tuesday after a weekend 1 January | Added; the test now expects 2027-01-19 (was pinning the wrong 18th); 2023 and 2028 cases. |
+| 2 must | On deploy every live certificate (no entry recorded, 21-day estimate) would be "overdue" | **Migration 022:** `register_tracked`, false for every existing row. Untracked certificates are never overdue; their reminder reads "Record when this certificate was entered in the WorkSafe register". |
+| 3 must | No correction path for a mistyped date or number | A certifier may correct it with a reason (`correction`); the event log keeps both. "Correct" on the job page. |
+| 4 | No `jobId` in the payload, so the job's history and activity never show it | Sent, and checked against the certificate. |
+| 5 | The refusal clause is reg 6.23(2)(c) with IPS cl 11's period | Wording kept plain; clause noted here. |
+| 6 | A reviewer could set the register number | The number and corrections are certifier-only (roles.mjs); a reviewer records the plain date. Test. |
+| 7 | An `issueDate` with a time fell back to 21 days | Sliced to the date first. |
+| 8 | Tests that passed while broken | Reviewer case; a refused event leaves the row unregistered; untracked case. |
+| 9 | Stored as UTC midnight | Stored as noon in New Zealand; returned as the NZ calendar day. |
+| 10 | Picker assert on a device behind NZ | `firstDate` clamped. |
+| 12 | `firstWhere` without `orElse` | Added. |
+| 11 | Five tiles leave an orphan on narrow screens | Left; harmless. |
+
+Server 28 suites green (register 10 steps); app 256 green.

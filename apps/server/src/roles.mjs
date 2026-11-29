@@ -23,6 +23,9 @@ const DECIDER = new Set(['certifier', 'admin']);
 
 /** Events (or event shapes) that need a certifier. */
 const CERTIFIER_ONLY = {
+  // The register number is part of the certificate record, and a correction
+  // is a decision; a reviewer may record the plain entry date.
+  'certificate.register': (p) => p?.registerNumber != null || p?.correction != null,
   'inspection.sign': () => true,
   'interest.declare': () => true,
   'corrective_action.update': (p) => p?.status === 'verified',
@@ -77,6 +80,7 @@ function describe(type, p) {
     case 'client.archive': return 'archiving a client';
     case 'condition.verify': return 'verifying a condition of a conditional certificate';
     case 'job.peer_review_required': return 'changing whether a job needs a peer review';
+    case 'certificate.register': return 'recording a WorkSafe register number or correcting the entry';
     case 'job.purge': return 'deleting a job';
     case 'client.purge': return 'deleting a client permanently';
     case 'inspection.add_template': return 'putting a job in progress onto a new check sheet';
