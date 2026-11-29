@@ -139,12 +139,19 @@ class FakeServer {
         {'name': 'Dangerous goods store', 'jobId': 8, 'stage': 'monitoring', 'state': 'renewal_due'},
         {'name': 'Tank farm', 'jobId': 9, 'stage': 'site_inspection', 'state': 'in_progress'},
       ],
+      'jobs': [
+        {'jobId': 8, 'location': 'Dangerous goods store', 'stage': 'monitoring', 'state': 'renewal_due', 'inForce': true, 'renewalDue': true, 'openNc': false},
+        {'jobId': 9, 'location': 'Tank farm', 'stage': 'site_inspection', 'state': 'in_progress', 'inForce': false, 'renewalDue': false, 'openNc': true},
+      ],
     },
     {
       'key': '1|2 sterling avenue, manurewa east, auckland 2102', 'clientId': 1, 'clientName': 'Argenta Manufacturing Limited',
       'address': '2 Sterling Avenue, Manurewa East, Auckland 2102', 'siteId': 1, 'place': null, 'state': 'in_progress',
       'locations': [
         {'name': 'G2 Chiller', 'jobId': 7, 'stage': 'site_inspection', 'state': 'in_progress'},
+      ],
+      'jobs': [
+        {'jobId': 7, 'location': 'G2 Chiller', 'stage': 'site_inspection', 'state': 'in_progress', 'inForce': false, 'renewalDue': false, 'openNc': true},
       ],
     },
   ];
@@ -616,7 +623,7 @@ class FakeServer {
         if (path == '/api/places') {
           placesQueries.add(req.url.queryParameters['class']);
           if (placesStatus != 200) return http.Response('{"error":"refused"}', placesStatus);
-          return http.Response(jsonEncode({'classKey': req.url.queryParameters['class'], 'places': places}), 200);
+          return http.Response(jsonEncode({'classKey': req.url.queryParameters['class'], 'places': noJobs ? [] : places}), 200);
         }
         if (path == '/api/geocode' && req.method == 'POST') {
           geocodeRequests.add(jsonDecode(req.body) as Map<String, dynamic>);

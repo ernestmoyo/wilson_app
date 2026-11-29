@@ -1652,6 +1652,13 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
              EXISTS (SELECT 1 FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
                      JOIN inspection i ON i.id = f.inspection_id
                      WHERE i.job_id = b.id AND ca.status <> 'verified' AND ca.due_date < ${TODAY}) AS overdue,
+             -- Open non-compliance: the Overview figure's rule (open work: not closed,
+             -- referred or refused; no verified corrective action).
+             (b.stage NOT IN ('closed', 'referred')
+              AND NOT EXISTS (SELECT 1 FROM certificate rc2 WHERE rc2.job_id = b.id AND rc2.decision = 'refused')
+              AND EXISTS (SELECT 1 FROM finding f2 JOIN inspection i2 ON i2.id = f2.inspection_id
+                          WHERE i2.job_id = b.id AND f2.status = 'non_compliant'
+                            AND NOT EXISTS (SELECT 1 FROM corrective_action ca2 WHERE ca2.finding_id = f2.id AND ca2.status = 'verified'))) AS "openNc",
              (lc.place IS NOT NULL AND (lc.expiry_date IS NULL OR lc.expiry_date >= ${TODAY})) AS "inForce",
              (lc.expiry_date IS NOT NULL AND lc.expiry_date <= ${TODAY} + 180) AS "renewalDue",
              sp.lat, sp.lon, sp.region, sp.source, sp.placed_at AS "placedAt"
@@ -1681,7 +1688,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       // The newest site row of the address is the one to place, and its spelling is shown.
       if (Number(x.siteId) >= g.siteId) { g.siteId = Number(x.siteId); g.address = x.address; }
       const state = stateOf(x);
-      g.jobs.push({ jobId: Number(x.jobId), location: x.location, stage: x.stage, classKey: x.classKey, state });
+      // The flags the Overview figures count, so a tapped figure can focus the map (Phase 2b).
+      g.jobs.push({ jobId: Number(x.jobId), location: x.location, stage: x.stage, classKey: x.classKey, state,
+                    inForce: x.inForce === true, renewalDue: x.renewalDue === true, openNc: x.openNc === true });
       const lk = String(x.location ?? '').trim().toLowerCase();
       const prev = g.locations.get(lk);
       // The job carrying the worst state is the one Open job opens (adviser round 4, 15); on a tie, the newest.

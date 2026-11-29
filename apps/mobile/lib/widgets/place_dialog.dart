@@ -24,6 +24,9 @@ class MapTiles {
 
   static const attribution = String.fromEnvironment('MAP_ATTRIBUTION', defaultValue: '© CC BY 4.0 LINZ');
   static final nzCentre = const LatLng(-41.0, 173.5);
+
+  /// LINZ's sea colour, behind tiles that do not exist (open ocean).
+  static const sea = Color(0xFFD2E6F1);
 }
 
 /// The tile licence's credit, bottom right of every map; one line that
@@ -253,7 +256,7 @@ class _PlaceDialogState extends State<_PlaceDialog> {
                     options: MapOptions(
                       initialCenter: start,
                       initialZoom: zoom,
-                      backgroundColor: Neutral.canvas,
+                      backgroundColor: MapTiles.sea,
                       onPositionChanged: (camera, hasGesture) {
                         _centre = camera.center;
                         final z = camera.zoom;

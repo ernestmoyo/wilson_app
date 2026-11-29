@@ -168,6 +168,60 @@ void main() {
     expect(inKey('site-place', find.text('Auckland · placed')), findsOneWidget);
   });
 
+  // ── Phase 2b: the page answers clicks ────────────────────────────────────
+
+  String focusText(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('map-focus-text'))).data!;
+
+  testWidgets('tap "Jobs in progress": the map opens on those sites, and the count reconciles with the figure', (t) async {
+    await open(t);
+    expect(find.byKey(const ValueKey('map')), findsNothing);
+    await tapKey(t, 'kpi-active-tap');
+    expect(find.byKey(const ValueKey('map')), findsOneWidget);
+    // Jobs 7 and 9 are in progress; the figure says 4, so 2 cannot be mapped; Argenta is not placed.
+    expect(focusText(t), 'Jobs in progress: 1 site on the map · 2 of 4 jobs · 2 cannot be mapped (handler, cylinder or no address) · 1 not placed yet');
+    expect(find.byKey(const ValueKey('pin-2|1 wharf road')), findsOneWidget);
+    expect(find.byKey(const ValueKey('unplaced-1')), findsOneWidget);
+    // Tap again: everything.
+    await tapKey(t, 'kpi-active-tap');
+    expect(find.byKey(const ValueKey('map-focus')), findsNothing);
+  });
+
+  testWidgets('tap "Certificates in force": only the sites holding one, counted by location', (t) async {
+    await open(t);
+    await tapKey(t, 'kpi-in-force-tap');
+    expect(focusText(t), startsWith('Certificates in force: 1 site on the map · 1 of 6 locations'));
+    expect(find.byKey(const ValueKey('unplaced-1')), findsNothing, reason: 'Argenta holds no certificate');
+    await tapKey(t, 'map-focus-clear');
+    expect(find.byKey(const ValueKey('map-focus')), findsNothing);
+    expect(find.byKey(const ValueKey('unplaced-1')), findsOneWidget);
+  });
+
+  testWidgets('tap a pipeline stage: the sites of the jobs at it', (t) async {
+    await open(t);
+    await tapKey(t, 'stage-site_inspection');
+    expect(focusText(t), startsWith('Site inspection: 1 site on the map · 2 jobs'));
+    await tapKey(t, 'stage-site_inspection');
+    expect(find.byKey(const ValueKey('map-focus')), findsNothing);
+  });
+
+  testWidgets('tap a region: the map opens zoomed to it; the zoom buttons work in place of the mouse wheel', (t) async {
+    await open(t);
+    await tapKey(t, "region-Hawke's Bay");
+    expect(find.byKey(const ValueKey('map')), findsOneWidget);
+    expect(find.byKey(const ValueKey('map-zoom-in')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('map-zoom-in')));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('with map tiles set up, a wide screen opens on the map; a phone opens on the list', (t) async {
+    MapTiles.layer = () => const SizedBox.shrink();
+    await open(t);
+    expect(find.byKey(const ValueKey('map')), findsOneWidget);
+    await open(t, size: const Size(390, 4200));
+    expect(find.byKey(const ValueKey('map')), findsNothing);
+  });
+
   testWidgets('phone width: the card stacks without overflow, map included', (t) async {
     await open(t, size: const Size(390, 4200));
     await tapKey(t, 'show-map');

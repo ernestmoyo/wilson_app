@@ -300,3 +300,25 @@ The owner asked: "How can this system help us to know what to do next and also h
 2. **Address lookup identity:** Nominatim needs the app named with a contact, e.g. "Assure Safety Field (admin@…)", set as `GEOCODER_USER_AGENT` on Vercel. Until both are set, sites can be listed by region only once placed, and placing by hand needs a map background.
 
 **Map background: LINZ Basemaps (29 Nov, owner: "fix LINZ basemaps").** Tiles from `https://basemaps.linz.govt.nz/v1/tiles/topo-raster/WebMercatorQuad/{z}/{x}/{y}.webp` (Topo Gridless Maps; the "Topolite" and "Topographic" styles are vector-only), attribution "© CC BY 4.0 LINZ" as on LINZ's own viewer. Checked in the browser: tiles load from the local preview with no key. LINZ's viewer says its individual keys are "for individual users" and asks shared or public apps to request a **free Developer API key** (Contact us on basemaps.linz.govt.nz). Once issued, build with `--dart-define=LINZ_API_KEY=…`; nothing else changes.
+
+## Phase 2b: the page answers clicks (owner, 29 Nov)
+
+**Ask.** "Are you happy with what you see if you are Bryan … fix all that. And the map to respond as you click … say you click those 7 jobs in progress, seeing corresponding sites will be great."
+
+**Looked at as Bryan (browser, sample data):**
+- G1. With the map open, the mouse wheel zooms the map instead of scrolling the page.
+- G2. Grey squares where LINZ has no tiles (open sea).
+- G3. The map is hidden behind "Show map", though "see these places by location" was the first ask.
+- G4. Nothing cross-filters: the figures, pipeline and map ignore each other (C3, the Power BI habit).
+
+**Plan.**
+| Node | Change |
+|---|---|
+| `/api/places` jobs | Each job also carries `inForce`, `renewalDue`, `openNc` (the same rules as the Overview figures: open work, non-compliant finding without a verified action), so the app can filter without a second query. |
+| KPI tiles | Tap to focus: Jobs in progress, Certificates in force, Renewals due, Open non-compliances. Tap again (or Clear) to drop it. The chosen tile is outlined. |
+| Pipeline bars | Tap a stage to focus the map on jobs at that stage. |
+| Where the work is | Shows only the sites matching the focus (map, regions and Not placed yet), fits the map to them, opens the map if it was closed, and says what it shows: "Jobs in progress: 5 sites (6 of 7 jobs; 1 is not on the map)". Handler/cylinder jobs and jobs without an address are named as not on the map, so the numbers reconcile with the tile. |
+| Region rows | Tap a region to zoom the map to it; tap again to see all. |
+| Map | Mouse-wheel zoom off (zoom buttons and pinch instead), so the page scrolls (G1); sea-coloured background (G2); open by default on a wide screen when tiles are set up, the list first on a phone (G3). |
+
+**Step back.** Nothing is written; every change is a read or a view. Showing the map by default sends the viewport to LINZ (a government service the owner chose) on each board visit on a wide screen; on a phone it stays a list.

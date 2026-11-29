@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
@@ -22,7 +23,11 @@ class MapPanel extends StatefulWidget {
 
   /// A viewer reads; only a certifier or reviewer places a site.
   final bool canPlace;
-  const MapPanel({super.key, required this.api, this.sync, this.classKey, this.refresh = 0, this.canPlace = true});
+
+  /// What a tapped figure or pipeline bar asks to see (Phase 2b); null: everything.
+  final MapFocus? focus;
+  final VoidCallback? onClearFocus;
+  const MapPanel({super.key, required this.api, this.sync, this.classKey, this.refresh = 0, this.canPlace = true, this.focus, this.onClearFocus});
 
   @override
   State<MapPanel> createState() => _MapPanelState();
@@ -39,7 +44,16 @@ Color stateColour(PlaceState s) => switch (s) {
 class _MapPanelState extends State<MapPanel> {
   List<MapPlace>? _places;
   bool _failed = false;
-  bool _showMap = false;
+  /// null: the default for the screen. The map opens when the screen is wide
+  /// and tiles are set up; on a phone the region list comes first.
+  bool? _showMap;
+
+  /// A tapped region: the map zooms to its sites.
+  String? _region;
+
+  static bool get _touch => defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android;
+
+  bool get _mapOn => _showMap ?? (MapTiles.layer() != null && MediaQuery.sizeOf(context).width >= 900);
 
   @override
   void initState() {
@@ -52,6 +66,13 @@ class _MapPanelState extends State<MapPanel> {
     super.didUpdateWidget(old);
     if (old.classKey != widget.classKey) setState(() => _places = null);
     if (old.classKey != widget.classKey || old.refresh != widget.refresh) _load();
+    // A new focus opens the map on it and drops a region zoom.
+    if (old.focus != widget.focus) {
+      setState(() {
+        if (widget.focus != null) _showMap = true;
+        _region = null;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -94,16 +115,20 @@ class _MapPanelState extends State<MapPanel> {
     } else if (places.isEmpty) {
       body = Text('No sites yet for this filter.', key: const ValueKey('map-empty'), style: t.bodyMedium);
     } else {
-      final placed = places.where((p) => p.position != null).toList();
-      final unplaced = places.where((p) => p.position == null).toList();
+      final focus = widget.focus;
+      final shown = focus == null ? places : places.where((p) => p.jobs.any(focus.matches)).toList();
+      final placed = shown.where((p) => p.position != null).toList();
+      final unplaced = shown.where((p) => p.position == null).toList();
+      final onMap = _region == null ? placed : placed.where((p) => (p.position!.region ?? kRegionUnknown) == _region).toList();
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (focus != null) ...[_focusBanner(focus, shown, placed), const SizedBox(height: Space.sm)],
         _legend(),
         const SizedBox(height: Space.md),
         LayoutBuilder(builder: (context, box) {
           final regions = _regions(placed, unplaced);
           // Nothing placed under this filter: no empty map (adviser round 4, 13).
-          if (!_showMap || placed.isEmpty) return regions;
-          final map = _map(placed);
+          if (!_mapOn || placed.isEmpty) return regions;
+          final map = _map(onMap);
           if (box.maxWidth < 720) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [map, const SizedBox(height: Space.md), regions]);
           return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(flex: 3, child: map),
@@ -129,13 +154,45 @@ class _MapPanelState extends State<MapPanel> {
           if (places != null && places.any((p) => p.position != null))
             TextButton.icon(
               key: const ValueKey('show-map'),
-              onPressed: () => setState(() => _showMap = !_showMap),
-              icon: Icon(_showMap ? Icons.list : Icons.map_outlined, size: 18),
-              label: Text(_showMap ? 'Hide map' : 'Show map'),
+              onPressed: () => setState(() => _showMap = !_mapOn),
+              icon: Icon(_mapOn ? Icons.list : Icons.map_outlined, size: 18),
+              label: Text(_mapOn ? 'Hide map' : 'Show map'),
             ),
         ]),
         const SizedBox(height: Space.md),
         body,
+      ]),
+    );
+  }
+
+  /// What the focused map shows, reconciled with the figure that was tapped:
+  /// jobs that cannot be on the map (handler, cylinder, no address) are named.
+  Widget _focusBanner(MapFocus focus, List<MapPlace> shown, List<MapPlace> placed) {
+    final t = Theme.of(context).textTheme;
+    final matched = [for (final p in shown) for (final j in p.jobs) if (focus.matches(j)) (p, j)];
+    final n = focus.countsLocations
+        ? {for (final (p, j) in matched) '${p.key}|${j.location.trim().toLowerCase()}'}.length
+        : matched.length;
+    final unit = focus.countsLocations ? 'location' : 'job';
+    String plural(int k, String w) => '$k $w${k == 1 ? '' : 's'}';
+    final e = focus.expected;
+    final parts = <String>[
+      if (e != null && e > n) ...['$n of ${plural(e, unit)}', '${e - n} cannot be mapped (handler, cylinder or no address)'] else plural(n, unit),
+      if (shown.length > placed.length) '${shown.length - placed.length} not placed yet',
+    ];
+    return Container(
+      key: const ValueKey('map-focus'),
+      padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
+      decoration: BoxDecoration(color: Neutral.tint, borderRadius: BorderRadius.circular(Radii.sm)),
+      child: Row(children: [
+        const Icon(Icons.filter_alt_outlined, size: 18, color: Brand.ribbon),
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Text('${focus.label}: ${['${plural(placed.length, 'site')} on the map', ...parts].join(' · ')}',
+              key: const ValueKey('map-focus-text'), style: t.bodyMedium?.copyWith(color: Neutral.strong)),
+        ),
+        if (widget.onClearFocus != null)
+          TextButton(key: const ValueKey('map-focus-clear'), onPressed: widget.onClearFocus, child: const Text('Show all')),
       ]),
     );
   }
@@ -158,11 +215,19 @@ class _MapPanelState extends State<MapPanel> {
     final rows = byRegion(placed);
     return Column(key: const ValueKey('by-region'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final r in rows)
-        Padding(
+        InkWell(
           key: ValueKey('region-${r.region}'),
-          padding: const EdgeInsets.only(bottom: Space.sm),
-          child: Row(children: [
-            Expanded(child: Text(r.region, style: t.bodyMedium)),
+          // Tap a region to zoom the map to it; tap it again to see all.
+          onTap: () => setState(() {
+            _region = _region == r.region ? null : r.region;
+            _showMap = true;
+          }),
+          borderRadius: BorderRadius.circular(Radii.sm),
+          child: Container(
+            color: _region == r.region ? Neutral.tint : null,
+            padding: const EdgeInsets.symmetric(vertical: Space.xs, horizontal: Space.xs),
+            child: Row(children: [
+            Expanded(child: Text(r.region, style: t.bodyMedium?.copyWith(fontWeight: _region == r.region ? FontWeight.w600 : null))),
             for (final s in PlaceState.values)
               if ((r.byState[s] ?? 0) > 0)
                 Padding(
@@ -176,6 +241,7 @@ class _MapPanelState extends State<MapPanel> {
             const SizedBox(width: Space.sm),
             Text('${r.total} site${r.total == 1 ? '' : 's'}', style: t.bodySmall?.copyWith(color: Neutral.strong, fontWeight: FontWeight.w600)),
           ]),
+          ),
         ),
       if (rows.isEmpty) Text('No site is on the map yet.', style: t.bodySmall),
       if (unplaced.isNotEmpty) ...[
@@ -224,13 +290,20 @@ class _MapPanelState extends State<MapPanel> {
         key: const ValueKey('map'),
         height: 360,
         child: FlutterMap(
-          // A new pin refits the view.
-          key: ValueKey('map-fit-${points.length}'),
+          // A new pin, focus or region refits the view.
+          key: ValueKey('map-fit-${points.length}-${widget.focus?.kind}-${widget.focus?.stage}-$_region'),
           options: MapOptions(
             initialCenter: points.length == 1 ? points.first.$2 : MapTiles.nzCentre,
             initialZoom: points.length == 1 ? 12 : 5,
             initialCameraFit: bounds == null ? null : CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(40), maxZoom: 14),
-            backgroundColor: Neutral.canvas,
+            // The mouse wheel scrolls the page, not the map: zoom with the buttons or a pinch.
+            // On a touch screen one finger scrolls the page and two move the map, so
+            // the map never traps the page (adviser round 3, 4).
+            interactionOptions: InteractionOptions(flags: _touch
+                ? InteractiveFlag.pinchZoom | InteractiveFlag.pinchMove | InteractiveFlag.doubleTapZoom
+                : InteractiveFlag.all & ~InteractiveFlag.scrollWheelZoom),
+            // The sea, where LINZ has no tiles: no grey squares.
+            backgroundColor: MapTiles.sea,
           ),
           children: [
             ?tiles,
@@ -263,6 +336,7 @@ class _MapPanelState extends State<MapPanel> {
                 ),
             ]),
             const MapAttribution(),
+            const _ZoomButtons(),
           ],
         ),
       ),
@@ -313,6 +387,40 @@ class _MapPanelState extends State<MapPanel> {
               ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// Zoom in and out, since the mouse wheel is left to the page.
+class _ZoomButtons extends StatelessWidget {
+  const _ZoomButtons();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = MapController.of(context);
+    final cam = MapCamera.of(context);
+    Widget b(String key, IconData icon, String tip, double dz) => Material(
+          color: Colors.white,
+          elevation: 1,
+          borderRadius: BorderRadius.circular(Radii.sm),
+          child: IconButton(
+            key: ValueKey(key),
+            tooltip: tip,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(icon, size: 18),
+            onPressed: () => c.move(cam.center, (cam.zoom + dz).clamp(4, 18).toDouble()),
+          ),
+        );
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.sm),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          b('map-zoom-in', Icons.add, 'Zoom in', 1),
+          const SizedBox(height: Space.xs),
+          b('map-zoom-out', Icons.remove, 'Zoom out', -1),
+        ]),
       ),
     );
   }

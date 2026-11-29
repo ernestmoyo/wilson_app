@@ -42,13 +42,58 @@ class PlaceLocation {
   const PlaceLocation(this.name, this.jobId, this.stage, this.state);
 }
 
+/// One job at a place, with the flags the Overview figures count (Phase 2b).
+class PlaceJob {
+  final int jobId;
+  final String location, stage;
+  final bool inForce, renewalDue, openNc;
+  const PlaceJob(this.jobId, this.location, this.stage, {this.inForce = false, this.renewalDue = false, this.openNc = false});
+
+  static const _decided = {'certificate_issued', 'monitoring', 'closed', 'referred'};
+  bool get undecided => !_decided.contains(stage);
+
+  factory PlaceJob.fromJson(Map<String, dynamic> j) => PlaceJob(
+        (j['jobId'] as num).toInt(), '${j['location'] ?? ''}', '${j['stage'] ?? ''}',
+        inForce: j['inForce'] == true, renewalDue: j['renewalDue'] == true, openNc: j['openNc'] == true);
+}
+
+/// What a tapped figure or pipeline bar asks the map to show.
+class MapFocus {
+  /// 'active' | 'inForce' | 'renewals' | 'openNc' | 'stage'.
+  final String kind;
+  final String? stage;
+  final String label;
+
+  /// What the tile or bar counts, to reconcile with what the map can show:
+  /// jobs (active, stage) or locations (in force, renewals); null: no count.
+  final int? expected;
+  final bool countsLocations;
+  const MapFocus(this.kind, this.label, {this.stage, this.expected, this.countsLocations = false});
+
+  bool matches(PlaceJob j) => switch (kind) {
+        'active' => j.undecided,
+        'inForce' => j.inForce,
+        'renewals' => j.renewalDue,
+        'openNc' => j.openNc,
+        'stage' => j.stage == stage,
+        _ => true,
+      };
+
+  @override
+  bool operator ==(Object other) => other is MapFocus && other.kind == kind && other.stage == stage;
+  @override
+  int get hashCode => Object.hash(kind, stage);
+}
+
 class MapPlace {
   final String key, clientName, address;
   final int clientId, siteId;
   final SitePosition? position;
   final PlaceState state;
   final List<PlaceLocation> locations;
+  final List<PlaceJob> jobs;
   const MapPlace({
+    this.jobs = const [],
     required this.key,
     required this.clientId,
     required this.clientName,
@@ -71,6 +116,7 @@ class MapPlace {
           for (final l in ((j['locations'] as List?) ?? const []).cast<Map>())
             PlaceLocation('${l['name'] ?? ''}', (l['jobId'] as num).toInt(), '${l['stage'] ?? ''}', PlaceState.parse(l['state'])),
         ],
+        jobs: [for (final x in ((j['jobs'] as List?) ?? const []).cast<Map>()) PlaceJob.fromJson(x.cast<String, dynamic>())],
       );
 }
 

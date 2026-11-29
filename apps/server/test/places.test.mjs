@@ -281,6 +281,31 @@ await step('states: refused or overdue is red, renewal due amber, in progress bl
   expect(b.jobId === twoB.jobId, 'Open job opens the job carrying the state');
 });
 
+await step('each job carries the flags the Overview figures count: inForce, renewalDue, openNc', async () => {
+  const raw = async (sql, params) => {
+    await db.query(`SET session_replication_role = replica`);
+    try { return await db.query(sql, params); } finally { await db.query(`SET session_replication_role = origin`); }
+  };
+  const flagsOf = async (j) => pinFor(await places(), j.clientId)[0].jobs.find((x) => x.jobId === j.jobId);
+  const fresh = await newJob(`Map Flags New ${tag} Limited`, { address: `Flag Road ${tag}` });
+  const f0 = await flagsOf(fresh);
+  expect(f0.inForce === false && f0.renewalDue === false && f0.openNc === false, JSON.stringify(f0));
+
+  const nc = await newJob(`Map Flags NC ${tag} Limited`, { address: `NC Road ${tag}` });
+  const i = await raw(`INSERT INTO inspection (job_id, hs_location_id, certifier_id, inspected_at, equipment_used)
+                       VALUES ($1, $2, 1, now(), 'iPad') RETURNING id`, [nc.jobId, nc.hsLocationId]);
+  await raw(`INSERT INTO finding (inspection_id, item_id, status, failure_reason)
+             VALUES ($1, (SELECT id FROM checksheet_item LIMIT 1), 'non_compliant', 'no signage')`, [i.rows[0].id]);
+  expect((await flagsOf(nc)).openNc === true, 'open non-compliance');
+
+  const due = await newJob(`Map Flags Due ${tag} Limited`, { address: `Due Road ${tag}` });
+  await raw(`UPDATE job SET stage = 'monitoring' WHERE id = $1`, [due.jobId]);
+  await raw(`INSERT INTO certificate (job_id, certificate_number, decision, issue_date, in_force_date, expiry_date, issued_to, applies_to, certifier_id)
+             VALUES ($1, $2, 'granted', current_date - 300, current_date - 300, current_date + 40, 'Site manager', 'Store', 1)`, [due.jobId, `TST100250-2026-F${due.jobId}`]);
+  const fd = await flagsOf(due);
+  expect(fd.inForce === true && fd.renewalDue === true && fd.openNc === false, JSON.stringify(fd));
+});
+
 await step('an address with a trailing newline places and shows (one key, computed in SQL)', async () => {
   const n = await newJob(`Map Newline ${tag} Limited`, { address: `7 Tab Road ${tag}\n` });
   const r = await place(n.siteId);

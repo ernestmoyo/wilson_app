@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/dashboard.dart';
 import '../models/insights.dart';
+import '../models/places.dart' show MapFocus;
 import '../sync/api_client.dart';
 import '../sync/sync_service.dart';
 import '../theme.dart';
@@ -32,6 +33,9 @@ class _OverviewPanelState extends State<OverviewPanel> {
   List<SheetSet> _sets = const [];
   String? _class;
   bool _failed = false;
+
+  /// A tapped figure or stage: the map shows its sites (Phase 2b).
+  MapFocus? _focus;
 
   @override
   void initState() {
@@ -125,16 +129,21 @@ class _OverviewPanelState extends State<OverviewPanel> {
           final tiles = [
             // "In progress", not "active": the greeting's "active jobs" counts
             // all open work, issued and monitored jobs included.
-            _Kpi('kpi-active', 'Jobs in progress', tot.activeJobs, 'Not yet decided · ${tot.waitingOnClient} waiting on the client'),
-            _Kpi('kpi-in-force', 'Certificates in force', tot.inForce, 'Latest per location, not expired'),
+            _Kpi('kpi-active', 'Jobs in progress', tot.activeJobs, 'Not yet decided · ${tot.waitingOnClient} waiting on the client',
+                focus: MapFocus('active', 'Jobs in progress', expected: tot.activeJobs)),
+            _Kpi('kpi-in-force', 'Certificates in force', tot.inForce, 'Latest per location, not expired',
+                focus: MapFocus('inForce', 'Certificates in force', expected: tot.inForce, countsLocations: true)),
             // The same count as the renewal reminders: due within 180 days,
             // lapsed and not renewed included (adviser 2).
             _Kpi('kpi-renewals', 'Renewals due in 6 months', tot.renewalsDue,
                 tot.lapsed > 0 ? '${tot.lapsed} already lapsed, not renewed' : 'Start 3 to 6 months before expiry',
-                tone: tot.lapsed > 0 ? Tone.bad : (tot.renewalsDue > 0 ? Tone.warn : null)),
+                tone: tot.lapsed > 0 ? Tone.bad : (tot.renewalsDue > 0 ? Tone.warn : null),
+                focus: MapFocus('renewals', 'Renewals due in 6 months', expected: tot.renewalsDue, countsLocations: true)),
+            // Counts findings, not jobs: the map shows the sites holding them.
             _Kpi('kpi-open-nc', 'Open non-compliances', tot.openNonCompliances,
                 '${tot.overdueActions} corrective action${tot.overdueActions == 1 ? '' : 's'} overdue',
-                tone: tot.overdueActions > 0 ? Tone.bad : null),
+                tone: tot.overdueActions > 0 ? Tone.bad : null,
+                focus: const MapFocus('openNc', 'Open non-compliances')),
           ];
           return Wrap(
             spacing: Space.md,
@@ -144,7 +153,15 @@ class _OverviewPanelState extends State<OverviewPanel> {
         }),
         const SizedBox(height: Space.md),
         // Where the work is (Phase 2): follows the class chips.
-        MapPanel(api: widget.api, sync: widget.sync, classKey: _class, refresh: widget.refresh, canPlace: widget.canPlace),
+        MapPanel(
+          api: widget.api,
+          sync: widget.sync,
+          classKey: _class,
+          refresh: widget.refresh,
+          canPlace: widget.canPlace,
+          focus: _focus,
+          onClearFocus: () => setState(() => _focus = null),
+        ),
         const SizedBox(height: Space.md),
         LayoutBuilder(builder: (context, box) {
           final two = box.maxWidth >= 720;
@@ -190,16 +207,21 @@ class _OverviewPanelState extends State<OverviewPanel> {
     return n.split(':').first;
   }
 
+  /// Tap a figure (or a stage) to see its sites on the map; tap it again to
+  /// see everything (Phase 2b).
+  void _toggleFocus(MapFocus f) => setState(() => _focus = _focus == f ? null : f);
+
   Widget _kpiTile(_Kpi k) {
     final t = Theme.of(context).textTheme;
     final tone = k.tone;
-    return Container(
+    final selected = k.focus != null && _focus == k.focus;
+    final tile = Container(
       key: ValueKey(k.key),
       padding: const EdgeInsets.all(Space.lg),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: selected ? Neutral.tint : Colors.white,
         borderRadius: BorderRadius.circular(Radii.md),
-        border: Border.all(color: Neutral.line),
+        border: Border.all(color: selected ? Brand.ribbon : Neutral.line, width: selected ? 2 : 1),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(k.label, style: t.bodySmall),
@@ -208,6 +230,14 @@ class _OverviewPanelState extends State<OverviewPanel> {
         const SizedBox(height: Space.xs),
         Text(k.note, style: t.bodySmall?.copyWith(color: tone?.fg ?? Neutral.body)),
       ]),
+    );
+    final f = k.focus;
+    if (f == null) return tile;
+    return Semantics(
+      button: true,
+      selected: selected,
+      hint: 'Show these on the map',
+      child: InkWell(key: ValueKey('${k.key}-tap'), onTap: () => _toggleFocus(f), borderRadius: BorderRadius.circular(Radii.md), child: tile),
     );
   }
 
@@ -231,13 +261,13 @@ class _OverviewPanelState extends State<OverviewPanel> {
     );
   }
 
-  Widget _barRow(String label, String value, double fraction, Color color) {
+  Widget _barRow(String label, String value, double fraction, Color color, {Key? key, VoidCallback? onTap, bool selected = false}) {
     final t = Theme.of(context).textTheme;
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.only(bottom: Space.sm),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(label, style: t.bodyMedium)),
+          Expanded(child: Text(label, style: t.bodyMedium?.copyWith(fontWeight: selected ? FontWeight.w700 : null))),
           Text(value, style: t.bodySmall?.copyWith(color: Neutral.strong, fontWeight: FontWeight.w600)),
         ]),
         const SizedBox(height: 4),
@@ -253,16 +283,30 @@ class _OverviewPanelState extends State<OverviewPanel> {
         ),
       ]),
     );
+    if (onTap == null) return KeyedSubtree(key: key, child: row);
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.sm),
+      child: Container(color: selected ? Neutral.tint : null, padding: const EdgeInsets.symmetric(horizontal: Space.xs), child: row),
+    );
   }
 
   Widget _sentence(String key, String text) =>
       Text(text, key: ValueKey(key), style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Neutral.body));
 
   Widget _pipeline(Insights d) {
-    final rows = [for (final (k, label) in Insights.pipeline) if ((d.stages[k] ?? 0) > 0) (label, d.stages[k]!)];
+    final rows = [for (final (k, label) in Insights.pipeline) if ((d.stages[k] ?? 0) > 0) (k, label, d.stages[k]!)];
     if (rows.isEmpty) return _sentence('pipeline-sentence', 'No jobs for this filter yet.');
-    final max = rows.map((r) => r.$2).reduce((a, b) => a > b ? a : b);
-    return Column(children: [for (final (label, n) in rows) _barRow(label, '$n', n / max, Brand.ribbon)]);
+    final max = rows.map((r) => r.$3).reduce((a, b) => a > b ? a : b);
+    // Tap a stage: the map shows the sites of the jobs at it (Phase 2b).
+    return Column(children: [
+      for (final (k, label, n) in rows)
+        _barRow(label, '$n', n / max, Brand.ribbon,
+            key: ValueKey('stage-$k'),
+            selected: _focus?.kind == 'stage' && _focus?.stage == k,
+            onTap: () => _toggleFocus(MapFocus('stage', label, stage: k, expected: n))),
+    ]);
   }
 
   String _failsSubtitle(Insights d) => _class == null
@@ -366,5 +410,8 @@ class _Kpi {
   final String key, label, note;
   final int value;
   final Tone? tone;
-  const _Kpi(this.key, this.label, this.value, this.note, {this.tone});
+
+  /// What tapping the figure shows on the map.
+  final MapFocus? focus;
+  const _Kpi(this.key, this.label, this.value, this.note, {this.tone, this.focus});
 }
