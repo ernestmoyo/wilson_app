@@ -696,7 +696,8 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
             // Maximum quantities against the authorisation (Bryan, 29 Nov 2026).
             if (j.quantityFields.isNotEmpty)
               QuantitiesCard(
-                key: ValueKey('quantities-${j.subject.hashCode}'),
+                // Rebuilt only when a saved figure changes, so a reload never wipes what is being typed.
+                key: ValueKey('quantities-${[for (final f in j.quantityFields) '${j.subject[f.key] ?? ''}'].join('|')}'),
                 fields: j.quantityFields,
                 subject: j.subject,
                 locked: j.certificate != null,
@@ -1463,7 +1464,19 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
           if (c.conditions.isNotEmpty) KeyValueRow('Conditions', c.conditions.join('; ')),
           if (c.conditionsDue != null) KeyValueRow('Conditions to be met by', _d(c.conditionsDue)),
           if (c.requirementsNotMet.isNotEmpty) KeyValueRow('Requirements not met', c.requirementsNotMet.join('; ')),
-          KeyValueRow('WorkSafe register due', _d(c.worksafeRegisterDue)),
+          // reg 6.22(5): 15 working days to enter it (a refusal: to notify WorkSafe).
+          if (c.worksafeRegisteredAt != null)
+            KeyValueRow(c.decision == 'refused' ? 'WorkSafe notified' : 'Entered in the WorkSafe register', _d(c.worksafeRegisteredAt))
+          else
+            Row(key: const ValueKey('register-row'), children: [
+              Expanded(child: KeyValueRow(c.decision == 'refused' ? 'Notify WorkSafe by' : 'WorkSafe register due', _d(c.worksafeRegisterDue))),
+              if (CurrentUser.canRecord)
+                TextButton(
+                  key: const ValueKey('register-record'),
+                  onPressed: _busy ? null : () => _recordRegister(c),
+                  child: Text(c.decision == 'refused' ? 'Record notice' : 'Record entry'),
+                ),
+            ]),
           KeyValueRow('Retain records until', _d(j.retainUntil)),
           if (j.certificateIssuedBy != null) KeyValueRow('Issued by', j.certificateIssuedBy!),
           // At stage 7 the send is the Next step; afterwards it lives here.
@@ -1474,6 +1487,55 @@ class _JobScreenState extends State<JobScreen> with SingleTickerProviderStateMix
         ],
       ]),
     );
+  }
+
+  /// Record the day the certificate went into WorkSafe's register (or the
+  /// refusal was notified), and the register number if it has none.
+  Future<void> _recordRegister(JobCertificate c) async {
+    var on = DateTime.now();
+    final number = TextEditingController(text: c.registerNumber ?? '');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          key: const ValueKey('register-dialog'),
+          title: Text(c.decision == 'refused' ? 'WorkSafe notified of the refusal' : 'Entered in the WorkSafe register'),
+          content: SizedBox(
+            width: 420,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              OutlinedButton.icon(
+                key: const ValueKey('register-date'),
+                icon: const Icon(Icons.event, size: 18),
+                label: Text('On ${_d(on)}'),
+                onPressed: () async {
+                  final p = await showDatePicker(context: ctx, initialDate: on, firstDate: c.issueDate ?? DateTime(2020), lastDate: DateTime.now());
+                  if (p != null) set(() => on = p);
+                },
+              ),
+              if (c.decision != 'refused' && (c.registerNumber ?? '').isEmpty) ...[
+                const SizedBox(height: Space.md),
+                TextField(
+                  key: const ValueKey('register-number'),
+                  controller: number,
+                  decoration: const InputDecoration(labelText: 'Register number (optional)', border: OutlineInputBorder()),
+                ),
+              ],
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(key: const ValueKey('register-save'), onPressed: () => Navigator.pop(ctx, true), child: const Text('Record')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    String two(int n) => n.toString().padLeft(2, '0');
+    await _send('certificate.register', {
+      'certificateId': c.id,
+      'registeredOn': '${on.year}-${two(on.month)}-${two(on.day)}',
+      if (number.text.trim().isNotEmpty) 'registerNumber': number.text.trim(),
+    }, done: 'Recorded');
   }
 
   Future<void> _issue() async {

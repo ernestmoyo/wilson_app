@@ -54,7 +54,7 @@ void main() {
   testWidgets('the job asks for each maximum quantity, with its limit; over says the certificate will be stopped', (t) async {
     final s = await openJob(t);
     expect(find.byKey(const ValueKey('quantities')), findsOneWidget);
-    expect(find.text('Not entered. Your limit is 5,000 kg'), findsOneWidget);
+    expect(find.text('Not entered (0 if none). Your limit is 5,000 kg'), findsOneWidget);
     await t.ensureVisible(find.byKey(const ValueKey('quantity-$kg')));
     await t.enterText(find.byKey(const ValueKey('quantity-$kg')), '6,500');
     await t.pump();

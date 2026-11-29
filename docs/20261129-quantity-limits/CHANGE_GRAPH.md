@@ -123,3 +123,19 @@ Decided without waiting, reversible, on the register's plain wording:
 Files: `apps/server/src/scope.mjs` (`quantityFields`, `quantityCheck`), `app.mjs` (issuance check, certificate route, job payload), `sync/apply.mjs` (number check), `peer-review.mjs` (snapshot); app `widgets/quantities_card.dart`, `models/job.dart`, `screens/job_screen.dart`.
 
 Tests: `apps/server/test/quantity.test.mjs` (8 steps, written first, red then green); `apps/mobile/test/quantities_test.dart` (2). Server 26 suites green; app 254 tests green.
+
+## Adviser round 2 (on the diff) and what was done
+
+| # | Point | Done |
+|---|---|---|
+| 1 must | A stored figure that is not a number only warned, so the stop could be skipped (New job wrote `subject` unchecked) | Not a number is a **stop** (blocker and 422); New job refuses it (400, IPS 8). Tests for both. |
+| 2 | The location certificate prints per-substance quantities, not the declared figure | **Question for Bryan** (below). |
+| 3 | The card could lose typed figures on a reload | Keyed on the saved figures, not the map identity. |
+| 4 | Peer review lapsed on format ("5,000" vs "5000") | Hashed by value; empty figures left out. Existing approvals unchanged (no figures yet). |
+| 5 | Entering a first figure on an approved job lapses its approval | By design; told to the owner. |
+| 6 | "1,5" read as 15; arrays accepted | Only a string or number; commas only as thousands groups. Test. |
+| 7, 8 | Old class 2/3 jobs ask for every figure; class 3.2-only jobs ask for 4.1.1 | Harmless while "not entered" warns; the hint says "0 if none". Revisit with Bryan's Q3. |
+| 9 | Tests that passed while broken | Refusal asserts a 422 with another clause; class 2/3 route case; invalid stored case. |
+| 10-13 | Wording, empty keys, unused field, repeated unit | All done. |
+
+**Question for Bryan:** the certificate shows a maximum quantity for each substance (from the substance list). Should it show the figure you enter for your limit instead (for example "Maximum quantity, classes 6 and 8: 4,800 kg")?

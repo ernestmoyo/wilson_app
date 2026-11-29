@@ -76,6 +76,11 @@ void main() {
 
   testWidgets('back from the sheet returns to the hub, then the board; the logo goes home', (t) async {
     await pumpAt(t, '/');
+    // Below the Overview on this small window: scroll to it as Bryan would.
+    final board = find.descendant(of: find.byKey(const ValueKey('board-list')), matching: find.byType(Scrollable)).first;
+    await t.scrollUntilVisible(find.byKey(const ValueKey('job-7')), 300, scrollable: board);
+    await t.ensureVisible(find.byKey(const ValueKey('job-7')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('job-7')));
     await t.pumpAndSettle();
     expect(find.byKey(const ValueKey('now-card')), findsOneWidget);

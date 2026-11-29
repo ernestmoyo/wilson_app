@@ -185,12 +185,18 @@ export function quantityFields(set, choices, auth) {
   return out;
 }
 
-/** "5,000" → 5000; '' or null → null; anything else that is not a number ≥ 0 → NaN. */
+/**
+ * "5,000" or "5 000" → 5000; '' or null → null; anything else → NaN. Only a
+ * string or a number; commas only as thousands groups ("1,5" is not 15).
+ */
 export function parseQuantity(v) {
-  if (v == null || String(v).trim() === '') return null;
-  const s = String(v).replace(/[,\s]/g, '');
-  if (!/^\d+(\.\d+)?$/.test(s)) return Number.NaN;
-  return Number(s);
+  if (v == null) return null;
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? v : Number.NaN;
+  if (typeof v !== 'string') return Number.NaN;
+  const t = v.trim();
+  if (t === '') return null;
+  if (!/^(\d{1,3}([, ]\d{3})+|\d+)(\.\d+)?$/.test(t)) return Number.NaN;
+  return Number(t.replace(/[, ]/g, ''));
 }
 
 const fmt = (n) => n.toLocaleString('en-NZ');

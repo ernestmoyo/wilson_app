@@ -20,9 +20,10 @@ import {
 } from './auth.mjs';
 import { canDecide, canRecord } from './roles.mjs';
 import { addressKeySql, nominatimGeocoder } from './places.mjs';
+import { addWorkingDays } from './working-days.mjs';
 import { mailConfigured, sendMail } from './mail.mjs';
 import { randomUUID } from 'crypto';
-import { outcomeCheck, peerReviewFor, quantityCheck, setAuthorised, validateChoices } from './scope.mjs';
+import { QUANTITY_KEYS, outcomeCheck, parseQuantity, peerReviewFor, quantityCheck, setAuthorised, validateChoices } from './scope.mjs';
 import { checksheetPdf, regulationForClass } from './export/checksheet-pdf.mjs';
 import { loadJobEvidence } from './export/checksheet-pdf.mjs';
 import { renderNonCompliancePdf } from './export/ncr-pdf.mjs';
@@ -674,6 +675,10 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     }
     const scope = validateChoices(set, b.scopeChoices);
     if (scope.error) return res.status(400).json({ error: scope.error, clause: 'IPS 8' });
+    // A maximum quantity is a number, as on the job page (adviser round 2, 1).
+    const badQty = Object.entries(b.subject && typeof b.subject === 'object' ? b.subject : {})
+      .find(([k, v]) => QUANTITY_KEYS.has(k) && Number.isNaN(parseQuantity(v)));
+    if (badQty) return res.status(400).json({ error: `${badQty[0]} must be a number, e.g. 4500`, clause: 'IPS 8' });
     b.scopeChoices = scope.choices;
     if (b.client.id != null) {
       // The same shape the sync events accept: a positive integer, or its digits.
@@ -787,7 +792,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                 LEFT JOIN app_user rb ON rb.id = e.reviewed_by
                 WHERE e.job_id = $1 ORDER BY e.created_at, e.id`, [id]),
       db.query(`SELECT id, decision, register_number, certificate_number, issue_date, in_force_date,
-                       expiry_date, conditions, conditions_due, requirements_not_met, worksafe_register_due
+                       expiry_date, conditions, conditions_due, requirements_not_met, worksafe_register_due,
+                       worksafe_registered_at
                 FROM certificate WHERE job_id = $1`, [id]),
       db.query(`SELECT trigger, retain_until FROM retention_clock WHERE job_id = $1`, [id]),
       db.query(`SELECT from_stage, to_stage, occurred_at, actor_id, reason
@@ -1008,9 +1014,11 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // (grant or conditional); not entered is a warning (quantity limits, B2').
     const qc = quantityCheck(jrSet, jr.rows[0]?.scope_choices, jr.rows[0]?.subject, AUTHORISATION);
     for (const o of qc.over) blockers.push({ reason: o.reason, clause: 'IPS 8' });
-    const quantityWarnings = [...qc.missing, ...qc.invalid].length
+    // A stored figure that is not a number cannot be checked: it stops too (adviser round 2, 1).
+    for (const k of qc.invalid) blockers.push({ reason: `${k}: not a number, so it cannot be checked against your authorisation`, clause: 'IPS 8' });
+    const quantityWarnings = qc.missing.length
       ? [{ kind: 'quantity_not_stated', clause: 'IPS 8',
-           reason: `Maximum quantity not entered, so the app cannot check it against your authorisation: ${[...qc.missing, ...qc.invalid].join('; ')}` }]
+           reason: `Maximum quantity not entered, so the app cannot check it against your authorisation (enter 0 if none): ${qc.missing.join('; ')}` }]
       : [];
     res.json({
       peerReviewState: pr.state,
@@ -1080,8 +1088,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
     // Over the authorisation limits: no grant and no conditional (Bryan, 29
     // Nov 2026). A refusal is not stopped: refusing is the lawful answer.
     if (b.decision !== 'refused') {
-      const over = quantityCheck(jobSet, jobRow?.scope_choices, jobRow?.subject, AUTHORISATION).over;
-      if (over.length) return res.status(422).json({ error: over.map((o) => o.reason).join('; '), clause: 'IPS 8' });
+      const q = quantityCheck(jobSet, jobRow?.scope_choices, jobRow?.subject, AUTHORISATION);
+      const stops = [...q.over.map((o) => o.reason), ...q.invalid.map((k) => `${k}: not a number, so it cannot be checked`)];
+      if (stops.length) return res.status(422).json({ error: stops.join('; '), clause: 'IPS 8' });
     }
     const oc = outcomeCheck(jobSet, { decision: b.decision, subject: jobRow?.subject, expiryDate: b.expiryDate, issueDate: b.issueDate });
     const ocProblem = oc.problems.find((p) => !p.grantOnly || b.decision === 'granted');
@@ -1129,8 +1138,8 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
         `INSERT INTO certificate
            (job_id, inspection_id, decision, register_number, certificate_number, certifier_id,
             issued_to, applies_to, issue_date, in_force_date, expiry_date, details,
-            requirements_not_met, conditions, signed_at, conditions_due, issued_by)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+            requirements_not_met, conditions, signed_at, conditions_due, issued_by, worksafe_register_due)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
          RETURNING id, worksafe_register_due`,
         [id, b.inspectionId ?? null, b.decision, b.registerNumber ?? null, b.certificateNumber ?? null,
          holder, b.issuedTo, b.appliesTo, b.issueDate,
@@ -1138,7 +1147,9 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
          // build still sends one (29 Nov, F1).
          b.inForceDate ?? b.issueDate, b.decision === 'refused' ? null : (b.expiryDate ?? null), b.details ?? null,
          notMet, b.conditions ?? [], b.signedAt ?? new Date().toISOString(),
-         b.decision === 'conditional' ? b.conditionsDue : null, issuer]);
+         b.decision === 'conditional' ? b.conditionsDue : null, issuer,
+         // reg 6.22(5): 15 working days (the database's 21 calendar days was an approximation).
+         /^\d{4}-\d{2}-\d{2}$/.test(String(b.issueDate ?? '')) ? addWorkingDays(b.issueDate, 15) : null]);
       // Q7: each condition is tracked until a certifier verifies it; the job
       // stays open until then (migration 016).
       if (b.decision === 'conditional') {
@@ -1529,9 +1540,26 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
       ...decide.rows.map((r) => ({ kind: 'decide', jobId: r.job_id, client: r.client, location: r.location,
         when: null, text: 'At final validation: run the issuance check and decide' })),
       ...(await conditionReminders()),
+      ...(await registerReminders()),
     ];
     res.json({ reminders, activity: activity.rows, mailConfigured: mailConfigured() });
   }));
+
+  /** Certificates not yet entered in the WorkSafe register (a refusal: not yet notified). */
+  async function registerReminders() {
+    const r = await db.query(
+      `SELECT c.job_id, c.decision::text AS decision, c.worksafe_register_due::text AS due, cl.legal_name AS client, l.name AS location,
+              c.worksafe_register_due < (now() AT TIME ZONE 'Pacific/Auckland')::date AS late
+       FROM certificate c JOIN job j ON j.id = c.job_id
+       JOIN client cl ON cl.id = j.client_id AND cl.archived_at IS NULL LEFT JOIN hs_location l ON l.id = j.hs_location_id
+       WHERE c.worksafe_registered_at IS NULL ORDER BY c.worksafe_register_due`);
+    return r.rows.map((x) => ({
+      kind: 'register', jobId: x.job_id, client: x.client, location: x.location, when: x.due,
+      text: x.decision === 'refused'
+        ? `${x.late ? 'Overdue: notify' : 'Notify'} WorkSafe of the refusal by ${x.due} (15 working days)`
+        : `${x.late ? 'Overdue: enter' : 'Enter'} the certificate in the WorkSafe register by ${x.due} (15 working days)`,
+    }));
+  }
 
   // ── the Overview's numbers (docs/20261129-landing, B2, B9, B10) ──
   // Read-only. Archived clients out, like the board; peer reviewers never
@@ -1580,6 +1608,10 @@ export function buildApp(db, { allowedOrigin, requireAuth = process.env.AUTH_REQ
                        (SELECT count(*) FROM corrective_action ca JOIN finding f ON f.id = ca.finding_id
                          JOIN inspection i ON i.id = f.inspection_id JOIN b ON b.id = i.job_id
                          WHERE ca.status <> 'verified' AND ca.due_date < ${TODAY} AND ${OPEN})::int AS "overdueActions",
+                       -- The WorkSafe register (reg 6.22(5)): entries not yet made, and late ones.
+                       (SELECT count(*) FROM certificate c JOIN b ON b.id = c.job_id WHERE c.worksafe_registered_at IS NULL)::int AS "registerOpen",
+                       (SELECT count(*) FROM certificate c JOIN b ON b.id = c.job_id
+                         WHERE c.worksafe_registered_at IS NULL AND c.worksafe_register_due < ${TODAY})::int AS "registerOverdue",
                        to_char(${TODAY}, 'YYYY-MM') AS "nzMonth"`, [cls]),
       db.query(`WITH b AS (${jobs}) SELECT stage::text AS stage, count(*)::int AS n FROM b GROUP BY stage ORDER BY stage`, [cls]),
       db.query(`WITH b AS (${jobs}), lc AS (${latest})

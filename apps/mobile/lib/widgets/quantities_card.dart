@@ -22,12 +22,13 @@ class QuantitiesCard extends StatefulWidget {
   State<QuantitiesCard> createState() => _QuantitiesCardState();
 }
 
-/// "5,000" → 5000; empty → null; not a number → NaN (as the server reads it).
+/// "5,000" or "5 000" → 5000; empty → null; anything else → NaN, exactly as
+/// the server reads it (commas only as thousands groups: "1,5" is not 15).
 double? parseQuantity(String v) {
-  final s = v.replaceAll(RegExp(r'[,\s]'), '');
-  if (s.isEmpty) return null;
-  if (!RegExp(r'^\d+(\.\d+)?$').hasMatch(s)) return double.nan;
-  return double.parse(s);
+  final t = v.trim();
+  if (t.isEmpty) return null;
+  if (!RegExp(r'^(\d{1,3}([, ]\d{3})+|\d+)(\.\d+)?$').hasMatch(t)) return double.nan;
+  return double.parse(t.replaceAll(RegExp(r'[, ]'), ''));
 }
 
 String _fmt(double n) {
@@ -70,7 +71,11 @@ class _QuantitiesCardState extends State<QuantitiesCard> {
               key: const ValueKey('quantities-save'),
               onPressed: widget.busy || !_dirty || !_valid
                   ? null
-                  : () => widget.onSave!({for (final f in widget.fields) f.key: _c[f.key]!.text.trim()}),
+                  // Only the figures that changed: untouched ones are not written as empty.
+                  : () => widget.onSave!({
+                        for (final f in widget.fields)
+                          if (_c[f.key]!.text.trim() != '${widget.subject[f.key] ?? ''}'.trim()) f.key: _c[f.key]!.text.trim(),
+                      }),
               child: const Text('Save quantities'),
             ),
           ),
@@ -87,7 +92,7 @@ class _QuantitiesCardState extends State<QuantitiesCard> {
         : over
             ? 'Over your ${_fmt(f.limit)} ${f.unit} limit: the certificate will be stopped'
             : v == null
-                ? 'Not entered. Your limit is ${_fmt(f.limit)} ${f.unit}'
+                ? 'Not entered (0 if none). Your limit is ${_fmt(f.limit)} ${f.unit}'
                 : 'Within your ${_fmt(f.limit)} ${f.unit} limit';
     final colour = bad || over ? Tone.bad.fg : (v == null ? Tone.warn.fg : Tone.good.fg);
     return Padding(
@@ -99,7 +104,8 @@ class _QuantitiesCardState extends State<QuantitiesCard> {
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: f.key,
+          // The unit is the suffix; the stored key keeps it for the record.
+          labelText: f.key.replaceFirst(RegExp(r' \((kg|L)\)$'), ''),
           suffixText: f.unit,
           border: const OutlineInputBorder(),
           helperText: note,

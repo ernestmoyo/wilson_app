@@ -313,6 +313,8 @@ class JobCertificate {
   final List<String> conditions;
   final List<String> requirementsNotMet;
   final DateTime? worksafeRegisterDue;
+  /// When it was entered in the WorkSafe register (a refusal: WorkSafe notified).
+  final DateTime? worksafeRegisteredAt;
   /// A conditional certificate's deadline for its conditions (reg 6.24(2)).
   final DateTime? conditionsDue;
   const JobCertificate({
@@ -326,6 +328,7 @@ class JobCertificate {
     this.conditions = const [],
     this.requirementsNotMet = const [],
     this.worksafeRegisterDue,
+    this.worksafeRegisteredAt,
     this.conditionsDue,
   });
 }
@@ -347,7 +350,6 @@ class JobRecord {
   /// The maximum quantities this job must state, against Bryan's
   /// authorisation limits (quantity limits, 29 Nov 2026), and which are over.
   final List<QuantityField> quantityFields;
-  final Set<String> quantitiesOver;
   final int? inspectionId;
   /// Items the latest inspection must answer (scope choices applied); null
   /// from an older server.
@@ -414,7 +416,6 @@ class JobRecord {
     this.siteId,
     this.position,
     this.quantityFields = const [],
-    this.quantitiesOver = const {},
     this.inspectionId,
     this.itemsInScope,
     this.templateCodes,
@@ -489,7 +490,6 @@ class JobRecord {
         for (final q in (((j['quantities'] as Map?)?['fields'] as List?) ?? const []).cast<Map>())
           QuantityField('${q['key']}', '${q['unit']}', (q['limit'] as num).toDouble()),
       ],
-      quantitiesOver: {for (final k in (((j['quantities'] as Map?)?['over'] as List?) ?? const [])) '$k'},
       inspectionId: inspections.isEmpty ? null : _int((inspections.first as Map)['id']),
       itemsInScope: j['itemsInScope'] == null ? null : _int(j['itemsInScope']),
       templateCodes: (() {
@@ -582,6 +582,7 @@ class JobRecord {
               conditions: _strings(cert['conditions']),
               requirementsNotMet: _strings(cert['requirements_not_met']),
               worksafeRegisterDue: _d(cert['worksafe_register_due']),
+              worksafeRegisteredAt: _d(cert['worksafe_registered_at']),
               conditionsDue: _d(cert['conditions_due']),
             ),
       retainUntil: _d(ret?['retain_until']),

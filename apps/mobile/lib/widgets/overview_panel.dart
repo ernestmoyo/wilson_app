@@ -123,7 +123,7 @@ class _OverviewPanelState extends State<OverviewPanel> {
         header,
         LayoutBuilder(builder: (context, box) {
           final w = box.maxWidth;
-          final cols = w >= 720 ? 4 : 2;
+          final cols = w >= 1000 ? 5 : (w >= 720 ? 3 : 2);
           final tileW = (w - Space.md * (cols - 1)) / cols;
           final tot = d.totals;
           final tiles = [
@@ -144,6 +144,10 @@ class _OverviewPanelState extends State<OverviewPanel> {
                 '${tot.overdueActions} corrective action${tot.overdueActions == 1 ? '' : 's'} overdue',
                 tone: tot.overdueActions > 0 ? Tone.bad : null,
                 focus: const MapFocus('openNc', 'Open non-compliances')),
+            // reg 6.22(5): 15 working days from issue to WorkSafe's register.
+            _Kpi('kpi-register', 'WorkSafe register', tot.registerOpen,
+                tot.registerOverdue > 0 ? '${tot.registerOverdue} past 15 working days' : 'Entries to make within 15 working days',
+                tone: tot.registerOverdue > 0 ? Tone.bad : null),
           ];
           return Wrap(
             spacing: Space.md,

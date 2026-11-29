@@ -3,6 +3,8 @@
 
 class InsightTotals {
   final int activeJobs, waitingOnClient, inForce, renewalsDue, lapsed, openNonCompliances, overdueActions;
+  /// WorkSafe register entries not yet made, and those past 15 working days.
+  final int registerOpen, registerOverdue;
   const InsightTotals({
     this.activeJobs = 0,
     this.waitingOnClient = 0,
@@ -11,6 +13,8 @@ class InsightTotals {
     this.lapsed = 0,
     this.openNonCompliances = 0,
     this.overdueActions = 0,
+    this.registerOpen = 0,
+    this.registerOverdue = 0,
   });
   factory InsightTotals.fromJson(Map<String, dynamic> j) {
     int n(String k) => (j[k] as num?)?.toInt() ?? 0;
@@ -22,6 +26,8 @@ class InsightTotals {
       lapsed: n('lapsed'),
       openNonCompliances: n('openNonCompliances'),
       overdueActions: n('overdueActions'),
+      registerOpen: n('registerOpen'),
+      registerOverdue: n('registerOverdue'),
     );
   }
 }

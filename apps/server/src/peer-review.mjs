@@ -14,7 +14,7 @@
  */
 
 import { createHash } from 'crypto';
-import { QUANTITY_KEYS, sheetSet } from './scope.mjs';
+import { QUANTITY_KEYS, parseQuantity, sheetSet } from './scope.mjs';
 
 /**
  * sha256 over what the peer reviewer looked at: every finding (item, status,
@@ -48,8 +48,9 @@ export async function jobSnapshotHash(db, jobId) {
   const required = sheetSet(j?.class_key)?.outcome?.requiredSubject;
   if (required?.length) snapshot.subject = required.map((k) => [k, j.subject?.[k] ?? null]);
   // The declared maximum quantities are reviewed too: a change lapses the approval.
-  const qty = Object.keys(j?.subject ?? {}).filter((k) => QUANTITY_KEYS.has(k)).sort();
-  if (qty.length) snapshot.quantities = qty.map((k) => [k, j.subject[k]]);
+  // By value, not by spelling: "5,000" and "5000" are the same figure; an empty one is none.
+  const qty = Object.keys(j?.subject ?? {}).filter((k) => QUANTITY_KEYS.has(k) && parseQuantity(j.subject[k]) !== null).sort();
+  if (qty.length) snapshot.quantities = qty.map((k) => [k, String(parseQuantity(j.subject[k]))]);
   return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 }
 

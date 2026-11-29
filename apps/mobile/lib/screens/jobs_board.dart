@@ -993,6 +993,7 @@ class _JobsBoardState extends State<JobsBoard> {
         'no_action' => Icons.report_gmailerrorred_outlined,
         'triage' => Icons.inbox_outlined,
         'decide' => Icons.gavel_outlined,
+        'register' => Icons.assignment_turned_in_outlined,
         _ => Icons.pause_circle_outline,
       };
 
@@ -1003,12 +1004,15 @@ class _JobsBoardState extends State<JobsBoard> {
     (key: 'renewals', label: 'Renewals due', icon: Icons.event_repeat, tone: Tone.warn),
     (key: 'decide', label: 'Ready to decide', icon: Icons.gavel_outlined, tone: Tone.info),
     (key: 'waiting', label: 'Waiting too long', icon: Icons.hourglass_bottom, tone: Tone.warn),
+    // reg 6.22(5): entries for WorkSafe's register, 15 working days after issue.
+    (key: 'register', label: 'WorkSafe register', icon: Icons.assignment_turned_in_outlined, tone: Tone.info),
   ];
 
   static String _groupOf(String kind) => switch (kind) {
         'action' || 'no_action' => 'actions',
         'renewal' => 'renewals',
         'decide' => 'decide',
+        'register' => 'register',
         _ => 'waiting', // rfi, stalled, triage
       };
 

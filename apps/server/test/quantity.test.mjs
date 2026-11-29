@@ -101,7 +101,37 @@ await step('the certificate route refuses a grant or a conditional over the limi
     expect(r.status === 422 && r.body.clause === 'IPS 8', `${decision}: ${r.status} ${r.text}`);
   }
   const ref = await api.post(`/api/jobs/${job}/certificate`).set(as).send({ decision: 'refused', issuedTo: 'X', appliesTo: 'Store', certificateNumber: `TST100250-2026-Q${job}`, issueDate: '2026-11-29', requirementsNotMet: ['Over the authorisation'] });
-  expect(ref.body.clause !== 'IPS 8', `refusal blocked by the quantity stop: ${ref.text}`);
+  // Refused for another reason (this job is not at final validation), never by the quantity stop, never a 500.
+  expect(ref.status === 422 && ref.body.clause && ref.body.clause !== 'IPS 8', `refusal: ${ref.status} ${ref.text}`);
+});
+
+await step('odd values are refused: "1,5", arrays, a figure with units', async () => {
+  for (const v of ['1,5', ['6', '500'], '6,500 kg']) {
+    const r = await sync([ev('job.subject.set', { jobId: job, fields: { [KG68]: v } })]);
+    expect(r.body.rejected.length === 1, `${JSON.stringify(v)} accepted: ${JSON.stringify(r.body)}`);
+  }
+  expect(quantityCheck(set('class_6_8'), null, { [KG68]: '5 000' }, AUTH).over.length === 0, '"5 000" is 5000');
+});
+
+await step('a figure that is not a number cannot be stored at New job either; one stored before is a stop, not a warning', async () => {
+  const r = await api.post('/api/jobs').set(as).send({ client: { legalName: `Qty Bad ${tag} Limited` }, site: { address: `2 Qty Road ${tag}` }, location: { name: 'Store' }, classKey: 'class_6_8', subject: { [KG68]: '6,500 kg' } });
+  expect(r.status === 400 && r.body.clause === 'IPS 8', `${r.status} ${r.text}`);
+  // One that reached the database before this check (an older server):
+  const ok = await api.post('/api/jobs').set(as).send({ client: { legalName: `Qty Old ${tag} Limited` }, site: { address: `3 Qty Road ${tag}` }, location: { name: 'Store' }, classKey: 'class_6_8' });
+  await db.query(`UPDATE job SET subject = subject || $2::jsonb WHERE id = $1`, [ok.body.jobId, JSON.stringify({ [KG68]: '6,500 kg' })]);
+  const c = (await api.get(`/api/jobs/${ok.body.jobId}/issuance-check`).set(as)).body;
+  expect(c.blockers.some((x) => x.clause === 'IPS 8' && /not a number/.test(x.reason)), JSON.stringify(c.blockers));
+});
+
+await step('class 2/3.1 job with a 3.1 store: its own figure and limit, checked at the route', async () => {
+  const r = await api.post('/api/jobs').set(as).send({ client: { legalName: `Qty Store ${tag} Limited` }, site: { address: `4 Qty Road ${tag}` }, location: { name: 'Store' }, classKey: 'class_2_3', scopeChoices: ['3_1_store_in_building'] });
+  expect(r.status === 201, r.text);
+  const key = 'Maximum quantity, class 3.1 store inside a building (L)';
+  const j = (await api.get(`/api/jobs/${r.body.jobId}`).set(as)).body;
+  expect(j.quantities.fields.length === 1 && j.quantities.fields[0].key === key && j.quantities.fields[0].limit === 10000, JSON.stringify(j.quantities));
+  await sync([ev('job.subject.set', { jobId: r.body.jobId, fields: { [key]: '12,000' } })]);
+  const c = (await api.get(`/api/jobs/${r.body.jobId}/issuance-check`).set(as)).body;
+  expect(c.blockers.some((x) => x.clause === 'IPS 8' && /12,000 L/.test(x.reason)), JSON.stringify(c.blockers));
 });
 
 await step('within the limit: no stop', async () => {

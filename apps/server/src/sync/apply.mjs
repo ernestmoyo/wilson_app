@@ -90,7 +90,7 @@ const isPlainObject = (v) => v != null && typeof v === 'object' && !Array.isArra
 
 // Ids in a payload must be positive integers, so history queries can cast
 // them and a typo cannot poison every job's history (review finding).
-const ID_FIELDS = ['jobId', 'inspectionId', 'correctiveActionId', 'findingId', 'hsLocationId', 'itemId', 'ordinal', 'evidenceId', 'clientId', 'siteId'];
+const ID_FIELDS = ['jobId', 'inspectionId', 'correctiveActionId', 'findingId', 'hsLocationId', 'itemId', 'ordinal', 'evidenceId', 'clientId', 'siteId', 'certificateId'];
 function badIdField(p) {
   for (const k of ID_FIELDS) {
     const v = p?.[k];
@@ -673,6 +673,29 @@ const handlers = {
        WHERE id = $1 RETURNING id, verified_at`,
       [id, ctx.userId, ctx.occurredAt ?? null, textOrNull(p.note)]);
     return { conditionId: r.rows[0].id, verifiedAt: r.rows[0].verified_at };
+  },
+
+  /**
+   * The certificate was entered in WorkSafe's register (reg 6.22(5), 6.24(3);
+   * a refusal: WorkSafe was notified, IPS cl 11). Records the day, and the
+   * register number when the certificate has none yet. Recorded once.
+   */
+  async 'certificate.register'(db, p, ctx) {
+    if (p.certificateId == null) throw reject('certificateId is required');
+    const on = String(p.registeredOn ?? '');
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(on) ? new Date(`${on}T00:00:00Z`) : null;
+    if (!day || Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== on) throw reject('registeredOn must be a date (yyyy-mm-dd)');
+    const c = await db.query(`SELECT issue_date::text AS issued, worksafe_registered_at::date::text AS done FROM certificate WHERE id = $1`, [p.certificateId]);
+    if (!c.rows.length) throw reject(`certificate ${p.certificateId} not found`);
+    if (c.rows[0].done) throw reject(`already recorded as entered in the register on ${c.rows[0].done}`);
+    if (on < c.rows[0].issued) throw reject(`the register entry cannot be before the certificate was issued (${c.rows[0].issued})`);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Pacific/Auckland' });
+    if (on > today) throw reject('the register entry date cannot be in the future');
+    const number = typeof p.registerNumber === 'string' && p.registerNumber.trim() ? p.registerNumber.trim() : null;
+    await db.query(
+      `UPDATE certificate SET worksafe_registered_at = ($2::date)::timestamptz, register_number = COALESCE(register_number, $3) WHERE id = $1`,
+      [p.certificateId, on, number]);
+    return { certificateId: Number(p.certificateId), registeredOn: on };
   },
 
   /**
