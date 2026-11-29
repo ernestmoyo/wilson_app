@@ -135,3 +135,25 @@ graph LR
 1. **"See these places by location":** pins on a map of NZ, or grouped by region and town (a list, no map)? If a map: should a site be placed (a) automatically, by looking up its address with OpenStreetMap's free service, (b) by hand, with Bryan dropping a pin once, or (c) automatically, then dragged to correct (recommended)? Note: (a) and (c) send client site addresses to that service. Map tiles also come from an outside server, and the map is blank offline. The region list works either way.
 2. **First page:** Overview as the first page, with Clients one tab away (recommended)?
 3. **Anything else Bryan wants to see at a glance?** For example, revenue, hours per job or WorkSafe register entries. These are not recorded today and would need new data.
+
+## Owner's answers (29 Nov)
+
+- **Q1: auto, then drag.** The address is looked up when a site is placed, and the pin can be dragged to correct it (B12; the lookup runs only on the Place action, and failure never blocks).
+- **Q2: Overview *above* the clients, one page.** B6 is replaced: `/` stays the board, with the Overview sections on top. No route change, so the 9 route tests and `boardView` are untouched (adviser 13 falls away). Peer reviewers (B8) see the board without the Overview sections.
+- **Q3: revenue/invoices, hours per job, WorkSafe register.** None is recorded today:
+  - **WorkSafe register:** `certificate.worksafe_registered_at` exists but nothing sets it (REGULATORY_ALIGNMENT row 6). A `certificate.registered` event plus a tile "register entries due / overdue" is buildable from the regulation (15 working days).
+  - **Hours and revenue:** need new records and Bryan's answers on what is captured (below).
+
+## Phases (final)
+
+| Phase | What | Waits on |
+|---|---|---|
+| 1 | `/api/insights` + tests; sample seed (B7); Overview sections above the board (KPI tiles, stage bars, renewals ahead, issued per month, where sites fail, class slicer); hidden for peer reviewers. Preview in the scratchpad only | building |
+| 2 | Map: migration 020, `site.place` (lookup + drag), map + By region | building after 1 |
+| 3 | WorkSafe register: `certificate.registered` event + tile | after 2 |
+| 4 | Hours and revenue | Bryan's answers (below) |
+| Deploy | All of it, applying 020 to Neon; then place live sites, one yes each | owner's word |
+
+**Questions for Bryan (phase 4):**
+1. Hours: is it enough to record time per visit (on site, and desk time) against each job, or do you need it per person?
+2. Revenue: what should we record per job: the fee quoted, the invoice amount and date, and when it was paid? Do you invoice from Xero (or similar), so we could link rather than retype?
