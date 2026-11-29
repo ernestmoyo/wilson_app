@@ -182,3 +182,60 @@ graph LR
 **Results:** 24 server suites green (insights 13 steps). 234 Flutter tests green with the Overview on every board test. Analyze: only the existing info. Local preview with sample data in the browser.
 
 **Not verified:** the stale-chip guard has no test (it needs delayed responses); the map (Phase 2) is not built; nothing has touched live.
+
+---
+
+## Phase 2 in detail: the map (owner: "yes, go ahead", 29 Nov)
+
+**Today.** `site` holds `client_id` and free-text `address` only (`002:104-108`). Every job makes its own `site` (F4), so one real address can have several `site` rows. Nothing updates a site after creation.
+
+**Plan.**
+
+| Node | What |
+|---|---|
+| Migration `020_site_place.sql` | `site` gains nullable `lat`, `lon` (checked to NZ-ish ranges), `region`, `placed_at`, `place_source` (`lookup` / `adjusted` / `hand`). Additive, no backfill. |
+| `GET /api/geocode?q=` | Server looks the address up on OpenStreetMap Nominatim (`countrycodes=nz`, `addressdetails=1`, generic app User-Agent, at most one call a second). Returns up to 3 candidates `{lat, lon, region, label}`. The URL is configurable; tests use a fake. Failure returns an empty list, never an error the user is stuck on. Peer reviewers and viewers: no. |
+| Event `site.place` | `{siteId, lat, lon, region, source}`. Certifier or reviewer (viewers cannot record anyway). Validates ranges and region against the 16 NZ regions. **The lookup happens before, in the dialog, so the event itself is deterministic and replays offline.** Audited in `sync_event` like every change. |
+| `GET /api/places?class=` | One row per **place on the map = client + normalised address** (F4: the several `site` rows of one address share a pin). Position = the most recently placed `site` in the group. Locations under it, with the worst state: **red** refused or corrective action overdue, **amber** renewal due within 180 days or lapsed, **blue** in progress, **green** certificate in force. Handler and cylinder jobs are left out (they certify a person or a cylinder, B11). Archived clients out; peer reviewers 403. Unplaced groups are returned too, flagged, with one `siteId` to place. |
+| App: **Place on map** dialog | Opens from the job page (beside the site address) and from the map's "Not placed yet" list. Looks the address up straight away (owner Q1: auto), shows the map with a fixed pin in the middle: **move the map under the pin** to correct it (works with a finger, no fiddly marker drag). A region dropdown, prefilled from the lookup, editable. Save sends `site.place`. If the lookup finds nothing, the map opens on NZ and the user places it by hand. |
+| App: **Map** card in the Overview | Under the KPI tiles. Pins coloured by worst state, a count on a pin with several locations, legend, tap a pin → client, address, each location with its stage, and Open job. Follows the class chips. **By region** beside it (stacked on phone): sites per region with in progress / in force / due counts, then "Not placed yet (N)" with Place buttons. The region list works with no map tiles (offline). |
+| Tiles | `flutter_map` with OpenStreetMap tiles and the attribution. Tests use no tile layer (no network). |
+
+**Decisions.**
+- **B13.** Lookup is a server route the dialog calls; the event only carries the result. *Why:* sync events must replay without the network, and the server can throttle and swap the provider. *If wrong:* change the route; the event stays.
+- **B14.** Pins group by client + normalised address, not by `site.id`. *Why:* F4. *If wrong:* group by `site.id`; data unchanged.
+- **B15.** Region is a picked value from the 16 NZ regions, prefilled by the lookup. *Why:* the By region list must not split "Auckland" and "Auckland Region". *If wrong:* free text later.
+- **B16.** Moving a placed site is just another `site.place` (newest wins); the history is the event log.
+
+**Step back.** What legitimate case does this block? None: placing is optional, the board and jobs never wait on it, and an unplaced site is listed, not hidden. The privacy cost (addresses to OSM, map viewport to the tile server) is the owner's Q1 choice and happens only when someone opens Place on map or the map card.
+
+**Deploy note.** Migration 020 applies to Neon on the first cold start after a deploy (adviser round 1, point 2). Placing the live sites is then done in the app, one yes each.
+
+## Phases 5–6: knowing what to do next, and finding more work (owner: "yes", 29 Nov)
+
+The owner asked: "How can this system help us to know what to do next and also help us to look for more business?" Everything below uses data the system already holds; none of it sends anything to a client by itself.
+
+**Phase 5: renewals as booked work.**
+- A **Renewals** list (from the Overview's renewals tile): every place whose latest certificate expires within 6 months or has lapsed, soonest first, with the client, the site contact, expiry, class.
+- Per row: **Draft renewal email** (opens the user's own mail app with a drafted message; the system sends nothing), **Start renewal job** (New job prefilled with the same client, address, location and class; this also starts fixing F4, because the new job reuses the location), and **Record outcome**: booked / declined (with a reason) / not now, via a new sync event, so the list shows what is still unanswered.
+- KPI: renewals won vs lost over 12 months.
+
+**Phase 6: where the next job is.**
+- **Uncovered classes.** For each active client: hazard classes in the substances recorded at their locations (`substance.hazard_class`) that no current certificate of theirs covers (by sheet set). "Fluidex holds class 3.1 at Site B; certified only for 6/8." A list, each row with Start job.
+- **Where sites fail → offers.** The top failing sections become a prompt: e.g. "ERP missing at 6 of 17 inspections" links to the training course (sibling project `wilson_training`) and a drafted offer to the clients whose inspections failed it.
+- **Same industry.** Group clients by `client.industry`: which industries Bryan already serves, to aim outreach at similar businesses (the outreach itself stays outside the system).
+- **Lead source and lost reason.** On a new enquiry: how they found Assure Safety (a short pick list). On a job closed without a certificate, or a declined renewal: why. A tile shows where work comes from and why it is lost.
+
+**Waits on.** Phase 5 and 6 are planned, not built. They come after the map (2) and the WorkSafe register (3). One question for Bryan before Phase 6: **which lead sources and lost reasons should the pick lists offer?**
+
+## Phases (updated 29 Nov)
+
+| Phase | What | State |
+|---|---|---|
+| 1 | Overview: figures, pipeline, where sites fail, renewals, issued | built, tested, not deployed |
+| 2 | Map and By region (above) | building |
+| 3 | WorkSafe register tile | next |
+| 4 | Hours and revenue | waits on Bryan |
+| 5 | Renewals as booked work | planned |
+| 6 | Uncovered classes, failing sections as offers, industry, lead source | planned; pick lists from Bryan |
+| Deploy | All of it; applies 020 | owner's word |
